@@ -142,8 +142,9 @@ input[type=range] {width:min(47%,170px);accent-color:var(--gold);cursor:pointer}
   .option>div>span {font-size:11px}
   .race-detail .note {min-height:0;font-size:12px}
   .map-main {grid-template-columns:minmax(0,1fr) 175px}
-  #city-map {min-height:165px;height:191px}
-  .stop {height:30px;font-size:13px}
+  #city-map {min-height:165px;height:193px}
+  .stop {height:26px;font-size:13px}
+  .options {gap:3px}
   .stop em {font-size:15px}
   .map-bottom,.prefs-foot {margin-top:10px}
   .setting-row {min-height:33px;font-size:13px}

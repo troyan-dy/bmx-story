@@ -183,6 +183,11 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
     scene.environmentIntensity=night.value?.237:.38
   }
   setTime(0)
-  return {sun,uniforms,setTime}
+  function altitude(height:number){
+    const t=clamp(height/116)
+    fog.density=uniforms.haze.value*(1.255-.723*t)
+    fog.color.copy(uniforms.mist.value).multiplyScalar(.65+.058*t)
+  }
+  return {sun,uniforms,setTime,altitude}
 }
 export type Atmosphere = ReturnType<typeof atmosphere>

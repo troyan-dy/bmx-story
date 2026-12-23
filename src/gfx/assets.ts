@@ -5,7 +5,7 @@ const files = [
   'asphalt', 'asphalt-n', 'dust', 'dust-n', 'bark', 'bark-n', 'frond', 'sand', 'sand-n',
   'stone', 'stone-n', 'tiles', 'tiles-n', 'earth', 'wall', 'plaster', 'rock',
   'dois', 'corcovado', 'pao', 'ipanema', 'lojas', 'rider', 'dawn', 'noon', 'dusk', 'terraces', 'canopy',
-  'casario', 'mural', 'windows','blue',
+  'casario', 'mural', 'samba','onca','windows','blue',
 ] as const
 export type TextureID = typeof files[number]
 export type Textures = Record<TextureID,T.Texture>

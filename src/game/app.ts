@@ -1,6 +1,6 @@
 import { clamp, distance, wrap } from '../core/math.ts'
 import type { Pose } from '../core/math.ts'
-import { coast, LOOKOUTS, slope, spawn } from '../core/map.ts'
+import { bend, CITY, coast, LOOKOUTS, ridge, slope, spawn } from '../core/map.ts'
 import { Ride, STEP, TIRE } from '../core/ride.ts'
 import { bestSpot, Challenge, COURSES, SPOTS } from '../core/routes.ts'
 import { record, saveProfile } from '../core/profile.ts'
@@ -53,7 +53,8 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     get('touch').hidden=!mobile || page!=='drive'||!!menu
     get('home').hidden=page!=='home'
     get('photo').hidden=page!=='photo'
-    get('hud').hidden=page!=='drive'||!!menu||(!prefs.showHud&&down<=0)
+    get('hud').hidden=page!=='drive'||!!menu
+    get('hud').classList.toggle('clean',!prefs.showHud)
     get('overlay').dataset.state=menu??page
     get('overlay').dataset.camera=String(prefs.camera)
     bike.guide=prefs.guide
@@ -124,6 +125,8 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     const c=COURSES[selected]
     startTime=c.time
     ride(challenge.begin(c,bike.points))
+    world.ghost.begin(c,prefs.best[c.id])
+    world.ghost.sample(bike,0,0)
   }
   function free() {
     challenge.clear()
@@ -145,7 +148,8 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     if(!pose) {
       const along=bike.u> -39 ? 1.08 : [-107,-207,-305,-400].reduce((best,u)=>Math.abs(bike.u-u)<Math.abs(bike.u-best)?u:best)
       const z=clamp(bike.z,-765,765)
-      pose=spawn(along,z,-Math.atan(slope(z))+(bike.z< -750 || (bike.z<750 && Math.cos(bike.yaw)<0) ? Math.PI:0))
+      const direction=bike.z< -750 || (bike.z<750 && Math.cos(bike.yaw)<0) ? Math.PI:0
+      pose=bike.u<CITY-46 ? spawn(ridge(z),z,direction-Math.atan(bend(z))) : spawn(along,z,direction-Math.atan(slope(z)))
     }
     bike.teleport(pose)
     director.reset()
@@ -203,6 +207,10 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
       case 'quality':prefs.quality=wrap(prefs.quality+1+n,world.maxQuality+2)-1;break
       case 'kit':prefs.kit=wrap(prefs.kit+n,KITS.length);break
       case 'assist':prefs.guide=!prefs.guide;break
+      case 'ghost':
+        prefs.ghost=!prefs.ghost
+        if(!menu)ui.notify(prefs.ghost?'Соперник включён':'Соперник скрыт','timer')
+        break
       case 'wet':
         prefs.wet=!prefs.wet
         if(!menu)ui.notify(prefs.wet?'После дождя':'Сухой асфальт','sun')
@@ -323,6 +331,7 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
 
   function arrival() {
     challenge.personalBest=record(prefs,challenge.course!,challenge.result!)
+    if(challenge.personalBest)world.ghost.save(challenge.course!)
     persist()
     audio.bell(1.25)
     go('finish')
@@ -363,8 +372,16 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     if(challenge.active){
       const prev=challenge.gateIndex
       challenge.update(dt,bike,bike.points)
+      world.ghost.sample(bike,challenge.elapsed,challenge.gateIndex)
       if(challenge.result!==null)arrival()
-      else if(challenge.gateIndex>prev)audio.bell(1.48)
+      else if(challenge.gateIndex>prev) {
+        audio.bell(1.48)
+        const best=world.ghost.best
+        if(best && prefs.ghost && prefs.showHud) {
+          const d=challenge.elapsed-best.splits[prev]
+          ui.notify((d<0?'−':'+')+Math.abs(d).toFixed(2).replace('.',',')+' с к рекорду','timer')
+        }
+      }
     }else{
       const index=bestSpot(bike,prefs.seen)
       if(index>=0){

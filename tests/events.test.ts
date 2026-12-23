@@ -45,7 +45,7 @@ test('races prefer low times and settings tolerate old or damaged saves',()=>{
   assert.ok(!record(p,COURSES[2],90))
   assert.ok(record(p,COURSES[2],79))
   assert.equal(p.best.volta,79)
-  assert.equal(SPOTS.length,6)
+  assert.equal(SPOTS.length,7)
 })
 test('traffic yields before a stationary rider and never overtakes in its own lane',()=>{
   const traffic=new Traffic()

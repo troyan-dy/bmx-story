@@ -188,7 +188,8 @@ export class Ride {
     this.sprint = damp(this.sprint, sprinting ? 1 : 0, 5, dt)
     this.pedaling = damp(this.pedaling, pedaling ? 1 : 0, 12, dt)
     if (!this.inAir) {
-      const pedalForce = pedaling ? input.pedal*(4.15 + this.sprint*2.7)/(1+speed*.092) : 0
+      const climbGear=3.33*smooth(.175,.49,grade)*(1-smooth(1.45,5.9,speed))
+      const pedalForce = pedaling ? input.pedal*(4.15 + this.sprint*2.7 + climbGear)/(1+speed*.092) : 0
       const friction = (sand ? .79 : rough ? .53 : .22)
       const drag = speed*speed*(sand ? .041 : .013) + speed*(rough ? .065 : .013) + Math.abs(this.lean)*.27 + this.manual*.52
       const decel = friction + drag

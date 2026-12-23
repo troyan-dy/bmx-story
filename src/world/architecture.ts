@@ -55,13 +55,14 @@ function facade(map:T.Texture, glass=false,shop=false) {
 
 export function architecture(scene:T.Scene,maps:Textures,detail:Visibility,obstacles:Obstacles,sign:Signs) {
   const rng=random(0xedc109)
+  const decor=random(0xa3ef1)
   const faces = [facade(maps.ipanema,true),facade(maps.terraces,true),facade(maps.casario)]
   const matte = pbr(0xffffff,.68,0,{vertexColors:true})
   const shell = pbr(0xffffff,.91,0,{map:maps.wall,vertexColors:true})
   const plaster = pbr(0xffffff,.86,0,{map:maps.plaster,vertexColors:true})
   const glass = pbr(0xffffff,.19,.56,{vertexColors:true})
   const food=facade(maps.lojas,false,true), entrance=facade(maps.windows,false,true)
-  const art=facade(maps.mural)
+  const art=[maps.mural,maps.samba,maps.onca].map(map=>facade(map))
   const roof=pbr(0xffffff,.8,0,{map:maps.dust,vertexColors:true})
   const skyline=new Build(), high=new Build()
   for(let block=-7;block<7;block++) {
@@ -69,7 +70,7 @@ export function architecture(scene:T.Scene,maps:Textures,detail:Visibility,obsta
     for(let street=0;street<4;street++) {
       const facadeLayers = [new Build(),new Build(),new Build()]
       const bulk=new Build(), cases=new Build(), close=new Build(), detailLayer=new Build()
-      const darkGlass=new Build(), signs=new Build(), mural=new Build(), lobby=new Build(), stores=new Build()
+      const darkGlass=new Build(), signs=new Build(), paintings=art.map(()=>new Build()), lobby=new Build(), stores=new Build()
       const siding=new Build(), tiles=new Build()
       const left = AVENUES[street+1]+9.65
       const right = street===0 ? -33.35 : AVENUES[street]-9.5
@@ -210,14 +211,53 @@ export function architecture(scene:T.Scene,maps:Textures,detail:Visibility,obsta
             card(signs,p,0,h+1.063,-.202,w*.6,1.61,sign.uv(label))
           }
           if((i===0 || i===n-1) && highland && rng()<.28){
+            const mural=paintings[(block+12+street+(i===0?0:2)+(s===1?1:0))%3]
             const k=i===0?s:-s
             const l=k*(w*.5+.061)
             const a=p(l,-.83,-.2), b=p(l,-.83,-depth+.21)
             const c=p(l,4.72,-depth+.21), d=p(l,4.72,-.2)
             if(k>0) mural.face(a,b,c,d,0xeeeeee)
             else mural.face(b,a,d,c,0xeeeeee)
-          } else if(highland) {
+          } else if(i===0 || i===n-1) {
+            // Secondary entrances face the cross streets. Step each doorway up
+            // the grade individually instead of burying it in the hillside.
+            const signSide=i===0?s:-s
+            const xSide=signSide*(w*.5+.053)
+            const count=Math.floor(depth/4.2)
+            const unit=(depth-.72)/count
+            for(let j=0;j<count;j++){
+              const center=p(xSide,0,-.36-(j+.5)*unit)
+              const cy=elevation(center[0]-coast(center[2]),center[2])
+              const angle=yaw+signSide*Math.PI*.5
+              const side=paintBoxAt(close,center[0],cy,center[2],angle)
+              const freeHeight=podium+y-cy
+              const eaves=Math.min(3.42,freeHeight-.51)
+              if(eaves<1.787)continue
+              const door=decor()<.41?1:decor()<.58?2:0
+              const opening=unit-.274
+              card(lobby,side.point,0,(eaves-.356)/2,.049,opening,eaves+.356,
+                [(door+.006)/3,0,(door+.994)/3,1],pick(decor,[0xe7d9c0,0xadb5bc,0xf6f1e4]),.75)
+              side.box(-unit*.5,eaves*.45,.09,.19,eaves+1.49,.18,ledge,.51)
+              side.box(0,eaves+.077,.157,unit,.128,.462,wall)
+              if(door!==1 && eaves>2.612){
+                const color=pick(decor,[0x316455,0x994735,0xf0cd88,0x29414a])
+                side.box(0,eaves-.19,.52,unit-.07,.181,1.077,color)
+                side.box(0,eaves-.306,1.027,unit-.07,.151,.091,color)
+                card(signs,side.point,0,eaves-.237,1.076,unit*.68,.39,sign.uv(pick(decor,[3,6,8,12,14,15])))
+              }
+            }
+          }
+          if(highland) {
             siding.face(p(-w*.5,-4,-depth-.08),p(w*.5,-4,-depth-.08),p(w*.5,3.4,-depth-.08),p(-w*.5,3.4,-depth-.08),accent,[0,0,3,1])
+          }
+          const rear=p(0,0,-depth-.12)
+          const rearY=elevation(rear[0]-coast(rear[2]),rear[2])
+          const service=paintBoxAt(close,rear[0],rearY,rear[2],yaw+Math.PI)
+          for(const k of [-1,1]){
+            const height=Math.min(3.186,podium+y-rearY-.27)
+            if(height<1.98)continue
+            service.box(k*w*.214,height+.038,.124,w*.37,.151,.41,trim)
+            card(lobby,service.point,k*w*.214,height/2-.224,.061,w*.35,height+.445,[.339,.001,.658,1],0xb0a79a,.65)
           }
         }
       }
@@ -230,7 +270,7 @@ export function architecture(scene:T.Scene,maps:Textures,detail:Visibility,obsta
       visibility(darkGlass,glass,268)
       visibility(tiles,roof,360)
       visibility(signs,sign.mat,232)
-      visibility(mural,art,168)
+      paintings.forEach((g,i)=>visibility(g,art[i],168))
       visibility(siding,plaster,118)
       visibility(lobby,entrance,170)
       visibility(stores,food,170)
@@ -240,12 +280,12 @@ export function architecture(scene:T.Scene,maps:Textures,detail:Visibility,obsta
   for(let row=0;row<4;row++) {
     for(let j=0;j<104;j++) {
       const z=24*j-1248
-      const x=coast(z)-456-row*56-rng(0,36)
+      const x=coast(z)-923-row*56-rng(0,36)
       const w=rng(15,35), d=rng(15,28)
       const h=rng(26,86)+row*12
       const shade=pick(rng,concrete)
-      skyline.box([x,h/2+21,z],[w,h,d],shade,rng(-.09,.09),.63,[0,0,1,h/22])
-      high.box([x,h+22,z],[w*.5,4,d*.6],shade)
+      skyline.box([x,h/2+121,z],[w,h,d],shade,rng(-.09,.09),.63,[0,0,1,h/22])
+      high.box([x,h+122,z],[w*.5,4,d*.6],shade)
     }
   }
   skyline.mesh(scene,faces[0],false)

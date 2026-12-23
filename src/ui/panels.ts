@@ -51,7 +51,7 @@ export function mapPanel(p:Profile,selected:number,session:boolean) {
     </div>
     <div class="map-bottom">
       <div class="collection"><b>${icon('camera')} Видовые точки · ${p.seen.filter(Boolean).length} / ${LOOKOUTS.length}</b>
-      <small>${session?'Быстрый переезд завершит текущий заезд.':'Заезжай в жёлтые точки, чтобы открыть все шесть видов.'}</small></div>
+      <small>${session?'Быстрый переезд завершит текущий заезд.':'Заезжай в жёлтые точки, чтобы открыть все виды.'}</small></div>
       <button data-op="travel" class="solid">${icon('pin')} ${spot.name} ${icon('arrow')}</button>
     </div>`
 }
@@ -78,6 +78,7 @@ export function settings(p:Profile,suggested:number,max:number) {
         ${toggle('music','Радио',p.music)}
         ${cycle('track','Трек',SONGS[p.track])}
         ${toggle('hud','Показывать интерфейс',p.showHud)}
+        ${toggle('ghost','Соперник из лучшего заезда',p.ghost)}
       </div>
     </div>
     <div class="prefs-foot"><a href="${asset('CREDITS.txt')}" target="_blank" rel="noopener">${icon('info')} Авторы и лицензии</a>
@@ -96,7 +97,7 @@ export function pause(c:Challenge,p:Profile) {
       ${bigButton('home','home','Главное меню')}
     </nav>
     <div class="personal"><span>${icon('bike')} ${p.km.toFixed(2).replace('.',',')} км</span>
-      <span>${icon('camera')} ${p.seen.filter(Boolean).length}/6</span>
+      <span>${icon('camera')} ${p.seen.filter(Boolean).length}/${LOOKOUTS.length}</span>
       <span>${icon('bolt')} ${p.highScore}</span></div>`
 }
 export function finish(challenge:Challenge) {

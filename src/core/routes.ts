@@ -1,6 +1,6 @@
 import { distance, heading } from './math.ts'
 import type { Point, Pose } from './math.ts'
-import { coast, LOOKOUTS, spawn, toWorld } from './map.ts'
+import { coast, LOOKOUTS, ridge, ridgeSpawn, spawn, toWorld } from './map.ts'
 
 export interface Gate extends Pose { radius:number; fromStart:number }
 export interface Course {
@@ -45,6 +45,14 @@ export const COURSES:Course[] = [
     start:spawn(-55,-404),gates:[],length:0,time:0,freestyle:true,targets:[1400,900,450],
     hint:'Набирай очки за прыжки, вращение руля в воздухе и езду на заднем колесе. В твоём распоряжении весь город.',
   },
+  route(Array.from({length:41},(_,i):Waypoint=>{
+    const z=640-i*32
+    return [ridge(z),z,6.6]
+  }),{
+    id:'serra',name:'Серпантин',place:'Serra da Tijuca',theme:'Подъём и спуск',
+    time:0,targets:[154,190,245],
+    hint:'Следи за изгибами горной дороги. Тормози до входа в поворот и ускоряйся на выходе.',
+  }),
 ]
 
 export function medal(course:Course,result:number):Medal {
@@ -65,6 +73,7 @@ export const SPOTS = [
   {name:'Санта-Тереза',pt:'Santa Teresa',pose:spawn(-400,256,Math.PI/2),time:1},
   {name:'Лапа',pt:'Lapa',pose:spawn(-207,-38),time:0},
   {name:'Байк-парк',pt:'Parque da Orla',pose:spawn(-55,-404),time:1},
+  {name:'Тижука',pt:'Serra da Tijuca',pose:ridgeSpawn(44),time:0},
 ]
 
 export const FREESTYLE_SECONDS=75
@@ -130,6 +139,12 @@ export function bestSpot(p:Point,found:boolean[]) {
 /** A checkpoint segment parallel to the shore follows its curve on the map. */
 export function lineBetween(a:Point,b:Point) {
   const u=a.x-coast(a.z), v=b.x-coast(b.z)
+  if(Math.abs(u-ridge(a.z))<.2 && Math.abs(v-ridge(b.z))<.2) {
+    return Array.from({length:6},(_,i)=>{
+      const z=a.z+(b.z-a.z)*(i+1)/6
+      return toWorld(ridge(z),z)
+    })
+  }
   if(Math.abs(u-v)>3)return [b]
   const n=Math.max(1,Math.ceil(Math.abs(a.z-b.z)/10))
   return Array.from({length:n},(_,i)=>toWorld(u+(v-u)*(i+1)/n,a.z+(b.z-a.z)*(i+1)/n))

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { clamp, pick, random, TAU } from '../core/math.ts'
 import type { Random } from '../core/math.ts'
-import { AVENUES, BLOCK, coast, CROSS, crossDistance, elevation, LEFT, toWorld } from '../core/map.ts'
+import { AVENUES, BLOCK, branchDist, coast, CROSS, crossDistance, elevation, fromRidge, LEFT, ridge, toWorld } from '../core/map.ts'
 import type { Obstacles } from '../core/obstacles.ts'
 import type { Textures } from '../gfx/assets.ts'
 import { radial } from '../gfx/assets.ts'
@@ -246,10 +246,44 @@ export function foliage(scene:T.Scene,maps:Textures,detail:Visibility,obstacles:
   for (const [u,z] of [[-257,-64],[-352,448]]) {
     for(let i=0;i<28;i++) {
       const x=u+rng(-31,31),y=z+rng(-49,49)
-      if(Math.abs(x-u)>6 && Math.abs(y-z)>6)tree(x,y,rng(.75,1.52))
+      if(Math.abs(x-u)>8 && Math.abs(y-z)>7)tree(x,y,rng(.75,1.52))
     }
   }
   for(let i=0;i<136;i++) tree(LEFT-rng(3,36),rng(-850,850),rng(.84,1.94),false)
+  for(let i=0;i<7;i++){
+    const z=-491+i*14.15
+    palm(-95.5,z,rng(6.6,12.77),true)
+    palm(-39.52,z+4,rng(8.43,11.49),true)
+  }
+  for(const z of CROSS)for(let street=0;street<4;street++) {
+    const l=AVENUES[street+1]+11,r=street===0?-33:AVENUES[street]-10
+    for(let i=0;i<5;i++){
+      const u=l+(r-l)*(i+.5)/5
+      const t=z+(i%2===0?1:-1)*7.22
+      if(i===2 && street===0)continue
+      if(rng()<.34)palm(u,t,rng(6.7,10.48),true)
+      else tree(u,t,rng(.64,1.08))
+    }
+  }
+  // Dense planting around the forest road. Preserve an ocean view at the crest.
+  for(let i=0;i<1030;i++) {
+    const z=rng(-851,851),u=i<505 ? ridge(z)+pick(rng,[-1,1])*rng(11.9,37) : rng(-812,-433)
+    if(Math.abs(fromRidge(u,z))<9.3 || (u>ridge(z)&&branchDist(z)<9.3))continue
+    if(u>ridge(z)&&Math.abs(z)<71&&u< -535)continue
+    const size=rng(.91,2.4)
+    if(rng()<.183) palm(u,z,rng(9.4,16.9))
+    else {
+      tree(u,z,size,false)
+      obstacles.disc(coast(z)+u,z,.225*size)
+    }
+  }
+  for(let i=0;i<195;i++){
+    const z=rng(-150,148),u=rng(-520,-434)
+    if(branchDist(z)<9.2)continue
+    const size=rng(.71,1.9)
+    tree(u,z,size,false)
+    obstacles.disc(coast(z)+u,z,.219*size)
+  }
   for (const group of cells.values())group.finish(scene,detail)
   shadows.mesh(scene,ao,false)
   planters.mesh(scene,matte,false)

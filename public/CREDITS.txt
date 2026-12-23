@@ -65,7 +65,7 @@ https://polyhaven.com/a/industrial_sunset_02_puresky  Jarod Guest, Sergej Majbor
 https://polyhaven.com/a/kloppenheim_06_puresky   Greg Zaal, Jarod Guest
 
 The horizon artwork, palm frond and canopy textures, apartment facades,
-shopfronts and macaw mural were generated for ORLA with OpenAI image generation.
+shopfronts and street murals were generated for ORLA with OpenAI image generation.
 
 Runtime and typefaces
 ---------------------

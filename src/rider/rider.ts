@@ -132,5 +132,5 @@ export function rider(scene:T.Scene, assets:Assets) {
     return out.copy(head).add(tmp.set(0,.069,.17)).applyQuaternion(base).add(mount.position)
       .applyQuaternion(pitch).add(root.position)
   }
-  return {root,update,kit,eye,figure,bike}
+  return {root,update,kit,eye,figure,bike,occlusion}
 }

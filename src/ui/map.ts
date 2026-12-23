@@ -1,4 +1,4 @@
-import { AVENUES, coast, CROSS, LEFT, LOOKOUTS, SAND, beachEdge } from '../core/map.ts'
+import { AVENUES, BRANCHES, CITY, coast, CROSS, LOOKOUTS, SAND, beachEdge, ridge } from '../core/map.ts'
 import { TAU, random } from '../core/math.ts'
 import type { Point, Pose } from '../core/math.ts'
 import type { Obstacles } from '../core/obstacles.ts'
@@ -7,7 +7,7 @@ import type { Course } from '../core/routes.ts'
 
 const gold='#ffd34c',ink='#0d2327',light='#f9fff3'
 const range=1.9
-const baseW=980,baseH=1850,baseX=590
+const baseW=1470,baseH=1850,baseX=1010
 type Ctx=CanvasRenderingContext2D
 function street(c:Ctx,u:number,r:number,color:string) {
   c.beginPath()
@@ -34,7 +34,7 @@ function atlas(world:Obstacles) {
   c.translate(baseX,baseH*.5)
   c.fillStyle='#284d45'
   c.fillRect(-baseX,-925,baseW,baseH)
-  ribbon(c,()=>LEFT,'#344345')
+  ribbon(c,()=>CITY,'#344345')
   c.fillStyle='#485658'
   for(const item of world.footprints) {
     c.save()
@@ -51,7 +51,15 @@ function atlas(world:Obstacles) {
   for(const u of AVENUES)street(c,u,u===AVENUES[0]?21:10,grey)
   for(const z of CROSS){
     c.fillStyle=grey
-    c.fillRect(LEFT+coast(z),z-4.9,-LEFT-13,9.8)
+    c.fillRect(CITY+coast(z),z-4.9,-CITY-13,9.8)
+  }
+  c.strokeStyle=grey
+  c.lineWidth=11
+  c.beginPath()
+  for(let z=-844;z<=844;z+=2)c.lineTo(coast(z)+ridge(z),z)
+  c.stroke()
+  for(const z of BRANCHES){
+    c.fillRect(ridge(z)+coast(z),z-4.9,CITY-ridge(z)+1,9.8)
   }
   street(c,AVENUES[0],1.7,'#405054')
   street(c,0,6,'#ed9377')
@@ -157,9 +165,9 @@ export function mapView(world:Obstacles) {
     const dpr=2
     const w=canvas.width=canvas.clientWidth*dpr,h=canvas.height=canvas.clientHeight*dpr
     const c=canvas.getContext('2d')!
-    const scale=Math.min(portrait?w/718:w/1790,portrait?h/1790:h/690)
+    const scale=Math.min(portrait?w/1048:w/1790,portrait?h/1790:h/997)
     const a=portrait?0:Math.PI*.5
-    const toScreen=mapLayer(c,bg,{x:-148,z:0},a,scale,course,index)
+    const toScreen=mapLayer(c,bg,{x:-286,z:0},a,scale,course,index)
     c.fillStyle='#b9e7ea91'
     c.textAlign='center'
     c.save()

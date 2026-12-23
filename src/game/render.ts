@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { clamp } from '../core/math.ts'
+import { clamp, distance } from '../core/math.ts'
+import { Ghost } from '../core/ghost.ts'
 import type { Ride } from '../core/ride.ts'
 import type { Challenge } from '../core/routes.ts'
 import type { Profile } from '../core/profile.ts'
@@ -20,6 +21,8 @@ import { shore } from '../world/shore.ts'
 import { atlantic } from '../world/atlantic.ts'
 import { traffic } from '../world/traffic.ts'
 import { crowd } from '../world/people.ts'
+import { parks } from '../world/parks.ts'
+import { serra } from '../world/serra.ts'
 import { markers } from './markers.ts'
 import { Director } from './camera.ts'
 import { wetRoads } from '../gfx/reflections.ts'
@@ -67,12 +70,19 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   await yieldFrame()
   foliage(scene,maps,detail,obstacles,sky,quality)
   const signal=streets(scene,detail,obstacles,sign)
+  const tram=parks(scene,maps,detail,obstacles,sign)
+  serra(scene,maps,obstacles,detail,sign,quality)
   shore(scene,maps,detail,obstacles,sky,sign)
   progress(.76)
   await yieldFrame()
   const wildlife=atlantic(scene)
   const night=lights(scene)
   const player=rider(scene,assets)
+  const ghost=new Ghost()
+  let echo:ReturnType<typeof rider>|undefined
+  const trace=new T.MeshBasicMaterial({color:0x7bffe6,transparent:true,opacity:.39,depthWrite:true})
+  const riderLayer=new T.Group()
+  scene.add(riderLayer)
   const people=crowd(scene,assets,obstacles,quality)
   const vehicles=traffic(scene,quality)
   const guide=markers(scene)
@@ -127,6 +137,26 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
     sky.uniforms.clock.value=clock
     const v=director.update(b,dt,view,obstacles,clock)
     player.update(b,v.fpv)
+    const rival=challenge.active && view==='ride' && prefs.ghost ? ghost.at(challenge.elapsed):null
+    const gap=rival?distance(b,rival):Infinity
+    riderLayer.visible=gap>1.38 && gap<68
+    if(rival && riderLayer.visible) {
+      if(!echo){
+        echo=rider(scene,assets)
+        riderLayer.add(echo.root,echo.occlusion)
+        echo.root.traverse(o=>{
+          if(o instanceof T.Mesh){
+            o.material=trace
+            o.castShadow=o.receiveShadow=false
+          }
+        })
+      }
+      echo.update(rival)
+      echo.occlusion.visible=false
+      trace.opacity=.365*clamp((gap-1.38)/1.82)*clamp((68-gap)/12)
+    }
+    sky.altitude(b.y)
+    detail.factor=[.61,.78,1,1.18][quality]+clamp((b.y-38)/63)*(quality>0?1.24:.54)
     detail.update(camera.position.x,camera.position.z)
     camera.getWorldDirection(forward)
     const photo=view==='photo' ? director.photo : null
@@ -140,6 +170,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
     signal(vehicles.simulation.clock)
     people.draw(camera.position,forward,clock,b)
     wildlife(clock)
+    tram(clock)
     night(b,vehicles.simulation.cars)
     mirror(scene,quality,prefs.wet,b.x,b.z,view==='photo')
     fx.frame(scene)
@@ -161,6 +192,6 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   apply()
   progress(.865)
   await yieldFrame()
-  return {draw,apply,director,obstacles,traffic:vehicles.simulation,evaluate,suggested,maxQuality,renderer,scene}
+  return {draw,apply,director,obstacles,traffic:vehicles.simulation,evaluate,suggested,maxQuality,renderer,scene,ghost}
 }
 export type World=Awaited<ReturnType<typeof createWorld>>

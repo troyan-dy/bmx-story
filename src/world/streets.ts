@@ -166,6 +166,46 @@ export function streets(scene:T.Scene,detail:Visibility,obstacles:Obstacles,sign
       }
     }
     if(z<768) {
+      // Short blocks with visible curbs, storm grates and overhead feeder wires.
+      for(let j=0;j<4;j++) {
+        const right=j===0 ? -27.37 : AVENUES[j]-5.05
+        const left=AVENUES[j+1]+5.05
+        const p=(u:number,dz:number,dy:number):XYZ=>[coast(z+dz)+u,elevation(u,z+dz)+dy,z+dz]
+        for(let i=0;i<18;i++) {
+          const a=left+(right-left)*i/18,b=left+(right-left)*(i+1)/18
+          for(const s of [-1,1]) {
+            const d=5.07*s
+            local.face(p(a,d,-.19),p(b,d,-.19),p(b,d,.023),p(a,d,.023),0xb2aea4)
+            local.face(p(a,d,.021),p(b,d,.021),p(b,d+s*.28,.018),p(a,d+s*.28,.018),0xbcb9ae)
+          }
+          if(i%2===0 && j<3) {
+            const c=a+.133,d=b-.28
+            local.face(p(c,-.051,-.017),p(c,.051,-.017),p(d,.051,-.017),p(d,-.051,-.017),0xdfb66f)
+          }
+        }
+        for(const s of [-1,1]){
+          for(let k=0;k<2;k++){
+            const m=k===1 ? right-2.7:left+2.7
+            const zz=z+s*5.77
+            const x=coast(zz)+m,y=elevation(m,zz)
+            local.rod([x,y-.08,zz],[x,y+.836,zz],.072,dark,.061)
+            local.rings([x,y+.728,zz],.067,.109,0xffd351,8)
+            obstacles.disc(x,zz,.07,.852)
+          }
+          const zz=z+s*6.129
+          for(let i=0;i<3;i++){
+            const u=left+(right-left)*(.237+i*.262)
+            const x=coast(zz)+u,y=elevation(u,zz)
+            if(s===1 && i===1) {
+              streetLight(local,emissive,x,y,zz,Math.PI*.5,false)
+              obstacles.disc(x,zz,.129)
+            } else if((j+Math.abs(z/BLOCK)+i)%4===1) {
+              bin(local,x,y,zz,j%2===0?0xc57124:0x70827a)
+              obstacles.disc(x,zz,.253,.853)
+            }
+          }
+        }
+      }
       // Directional sign, bus shelter, street furniture.
       const m=z+29,x=coast(m)-16.3
       const {rod,box,point:p}=paintBoxAt(layers,x,0,m,a)
@@ -224,7 +264,7 @@ export function streets(scene:T.Scene,detail:Visibility,obstacles:Obstacles,sign
         }
       }
     }
-    detail.register(local.mesh(scene,steel),152)
+    detail.register(local.mesh(scene,steel),147)
     detail.register(shadows.mesh(scene,ao,false),94)
     detail.register(boards.mesh(scene,sign.mat,false),179)
     detail.register(cables.mesh(scene,steel,false),201)

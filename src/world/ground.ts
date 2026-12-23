@@ -2,7 +2,7 @@ import * as T from 'three'
 import { grid, pbr, vec } from '../gfx/shape.ts'
 import type { Textures } from '../gfx/assets.ts'
 import { print } from '../gfx/assets.ts'
-import { AVENUES, BLOCK, coast, CROSS, EDGE, elevation, LEFT, RAMPS, SAND, slope } from '../core/map.ts'
+import { AVENUES, BLOCK, CITY, coast, CROSS, EDGE, elevation, RAMPS, SAND, slope } from '../core/map.ts'
 import { mix, random } from '../core/math.ts'
 import { Build, Visibility } from './build.ts'
 import { PAVEMENT, puddles, reflectionGLSL, reflectionUniforms, wetLight } from '../gfx/reflections.ts'
@@ -10,8 +10,8 @@ import type { WetRoad } from '../gfx/reflections.ts'
 import { night, pools } from '../gfx/night.ts'
 import type { XYZ } from '../gfx/shape.ts'
 
-type Kind = 'road'|'cycle'|'wave'|'tile'|'sand'|'stone'|'green'
-const periods = {road:4.7,cycle:3.74,wave:.61,tile:3.66,sand:5.7,stone:1.55,green:7.8}
+type Kind = 'road'|'cycle'|'wave'|'tile'|'sand'|'stone'|'green'|'park'
+const periods = {road:4.7,cycle:3.74,wave:.61,tile:3.66,sand:5.7,stone:1.55,green:7.8,park:4.2}
 const common = /* glsl */`
   uniform sampler2D patina;
   float noise1(vec2 p){
@@ -98,11 +98,31 @@ const surfaces:Record<Kind,string> = {
   `,
   green: /* glsl */`
     albedo*=vec3(.66,1.34,.73)*(.84+.29*varia);
-  `
+  `,
+  park: /* glsl */`
+    vec2 dist = abs(at+vec2(67.,448.));
+    float tf = abs(dist.x-12.);
+    float excess = max(dist.y-28.,0.);
+    float loop = abs(length(vec2(dist.x,excess))-12.);
+    float inner = 1.-smoothstep(3.84,3.98,loop);
+    vec3 pavement = vec3(.351,.336,.311);
+    vec3 teal = vec3(.023,.203,.22);
+    vec3 saffron = vec3(.86,.43,.037);
+    vec3 base=mix(pavement,teal,inner);
+    base=mix(base,saffron,stripe(loop-4.1,.246,aa));
+    float border=max(stripe(loop-4.67,.066,aa),stripe(loop-3.68,.084,aa));
+    float center=stripe(tf,.061,aa)*stripe(mod(at.y,3.2)-1.6,.79,aa)*(1.-smoothstep(26.,29.,dist.y));
+    base=mix(base,vec3(.93),max(border,center));
+    float r=length(dist);
+    base=mix(base,vec3(.038,.114,.141),1.-smoothstep(4.2,4.27,r));
+    base=mix(base,saffron,stripe(r-4.35,.143,aa));
+    albedo=base*clamp(albedo.r*2.42+.37,.52,1.53)*(.72+varia*.29);
+    surfaceGloss=.56+.11*varia;
+  `,
 }
 
 function material(maps:Textures,kind:Kind,water:WetRoad) {
-  const name = ({road:'asphalt',cycle:'asphalt',sand:'sand',stone:'stone',wave:'stone',tile:'tiles',green:'earth'} as const)[kind]
+  const name = ({road:'asphalt',cycle:'asphalt',sand:'sand',stone:'stone',wave:'stone',tile:'tiles',green:'earth',park:'dust'} as const)[kind]
   const scale=periods[kind]
   const normal = kind==='wave' ? .61 : kind==='sand' ? .49 : .65
   const mat = pbr(0xffffff,.75,0,{
@@ -221,7 +241,7 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
       scene.add(mark)
       detail.register(mark,65)
     }
-    const out = [-27.3,...AVENUES.slice(1).flatMap(u=>[u+5,u-5]),-470]
+    const out = [-27.3,...AVENUES.slice(1).flatMap(u=>[u+5,u-5]),CITY]
     for(let i=0;i<out.length-1;i++) {
       const l=out[i+1],r=out[i]
       const street = l < -240 ? 'stone' : 'road'
@@ -237,7 +257,7 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
   }
   for (const [u,z] of [[-256,-64],[-352.5,448],[-67.5,-448]]) {
     const wide = u>-100?29.5:u<-300?37.5:39
-    strip('green',u-wide,u+wide,z-53,z+53,.033)
+    strip(u>-100?'park':'green',u-wide,u+wide,z-53,z+53,.033)
   }
   for (const z of CROSS) {
     const lines=new Build()
@@ -266,13 +286,15 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
     }
     for(let i=0;i<20;i++) {
       const t=i/20, next=(i+1)/20
-      ramps.face(p(-.5,t),p(.5,t),p(.5,next),p(-.5,next),i%2===0?0xa2663e:0xb17444,[0,0,1,1],.96)
+      ramps.face(p(-.5,t),p(.5,t),p(.5,next),p(-.5,next),i%2===0?0xa66942:0xb97549,[0,0,1,1],.91)
       for(const s of [-1,1]) {
         ramps.face(p(.5*s,t),p(.5*s,next),p(.5*s,next,-h*next),p(.5*s,t,-h*t),0x1b2b30)
         ramps.face(p(.5*s,t,.006),p(.45*s,t,.006),p(.45*s,next,.006),p(.5*s,next,.006),i%4<2 ? 0xf6ae13 : 0x34362f)
       }
     }
-    ramps.face(p(-.5,1),p(.5,1),p(.5,1,-h),p(-.5,1,-h),0x26373e)
+    ramps.face(p(-.5,1),p(.5,1),p(.5,1,-h),p(-.5,1,-h),0x18505b)
+    ramps.rod(p(-.51,1),p(.51,1),.039,0xb3b4ab)
+    for (let j=0;j<=4;j++)ramps.rod(p(-.5+j*.25,1),p(-.5+j*.25,1,-h),.04,0x273b40)
     for(const t of [.22,.49,.76]) for(const s of [-1,1]) {
       ramps.face(p(0,t+.09,.017),p(.24*s,t-.02,.017),p(.24*s,t-.07,.017),p(0,t+.04,.017),0xffead1)
     }
@@ -280,6 +302,5 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
   const rampMat=concrete.clone()
   rampMat.side=T.DoubleSide
   ramps.mesh(scene,rampMat)
-  strip('green',LEFT-230,LEFT-35,-898,898)
   return water
 }

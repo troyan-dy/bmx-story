@@ -11,7 +11,8 @@ export const CROSS = Array.from({length: 13}, (_, i) => (i - 6) * BLOCK)
 export const SEA = -2.35
 export const SHORE = 54
 export const SAND = 12.4
-export const LEFT = -423
+export const CITY = -423
+export const LEFT = -818
 export const coast = (z: number) => .00012*z*z + 7.6*Math.sin(.009*z) + 2.4*Math.sin(.018*z) + 8*Math.sin(.003*z)
 export const slope = (z: number) => .00024*z + .0684*Math.cos(.009*z) + .0432*Math.cos(.018*z) + .024*Math.cos(.003*z)
 export const toWorld = (u: number, z: number) => ({x: coast(z) + u, z})
@@ -19,6 +20,15 @@ export function spawn(u: number, z: number, yaw = -Math.atan(slope(z))): Pose {
   return {...toWorld(u,z), yaw}
 }
 export const START = spawn(1.05, 96)
+
+// The forest road is measured across the local tangent so its true width stays
+// consistent through hairpins. Connectors lead back into the regular street grid.
+export const BRANCHES = [-768,-640,-384,0,384,640,768]
+export const ridge=(z:number)=>-669+49*Math.sin(z*.012)+26*Math.sin(z*.027+.65)+9*Math.sin(z*.04+.2)
+export const bend=(z:number)=>slope(z)+.588*Math.cos(z*.012)+.702*Math.cos(z*.027+.65)+.36*Math.cos(z*.04+.2)
+export const fromRidge=(u:number,z:number)=>(u-ridge(z))/Math.hypot(1,bend(z))
+export const branchDist=(z:number)=>Math.min(Math.abs(z),Math.abs(Math.abs(z)-384),Math.abs(Math.abs(z)-640),Math.abs(Math.abs(z)-768))
+export const ridgeSpawn=(z:number)=>spawn(ridge(z),z,-Math.atan(bend(z)))
 
 export const crossDistance = (z: number) => Math.abs(z - Math.round(z/BLOCK) * BLOCK)
 export const beachEdge = (z: number) => SHORE + Math.sin(.016*z)*4 + Math.sin(.057*z)*1.5
@@ -32,12 +42,25 @@ export function elevation(u: number, z: number) {
   if (u > -35) return 0
   const foothill = smooth(52, 209, -u)
   const hill = smooth(146, 412, -u)
-  return foothill * (2.65 + 1.12 * Math.sin(z*.015)) +
+  const city = foothill * (2.65 + 1.12 * Math.sin(z*.015)) +
     hill * (36 + 7.1 * Math.cos((z+125)*.008) + 3.4*Math.sin(z*.017))
+  if(u>=CITY)return city
+  const road=ridge(z)
+  // Use a continuous eastern slope independent of the switchbacks. This avoids
+  // a sideways bank where an access road meets a tight bend on the ridge.
+  const forest=smooth(CITY,-577,u)
+  const away=smooth(14,79,Math.abs(road-u))
+  const altitude=50+59*smooth(731,0,Math.abs(z))+4.1*Math.sin(z*.011)
+  const rocks=smooth(road-17,road-176,u)*(34+9*Math.sin(z*.025))
+  const ridgeNoise = (Math.sin(z*.075+u*.068)+Math.cos(z*.029-u*.086))*.84
+  const natural=city+(altitude-city)*forest+rocks+ridgeNoise*away*smooth(CITY,CITY-33,u)*smooth(5,15,branchDist(z))
+  const terrace=smooth(-617,-592,u)*smooth(-523,-548,u)*smooth(-39,-28,z)*smooth(-1,-6,z)
+  return natural+(109-1.024-natural)*terrace
 }
 
 export type Surface = 'sand' | 'road' | 'cycle' | 'mosaic' | 'grass' | 'stone'
 export function surface(u: number, z: number): Surface {
+  if(u<CITY)return (Math.abs(fromRidge(u,z))<5.4 || (u>ridge(z) && branchDist(z)<5))?'road':'grass'
   if (u > SAND) return 'sand'
   if (Math.abs(u) < 2.32) return 'cycle'
   if (u > 2.32) return 'mosaic'
@@ -45,7 +68,7 @@ export function surface(u: number, z: number): Surface {
   if (u > -27.3) return 'road'
   if (crossDistance(z) <= 5 || AVENUES.some(k => Math.abs(u-k) <= 5))
     return u < -225 ? 'stone' : 'road'
-  if (isPark(u, z)) return 'grass'
+  if (isPark(u,z)) return u>-100 ? 'cycle' : 'grass'
   return 'stone'
 }
 
@@ -56,6 +79,8 @@ export function isPark(u: number, z: number) {
 }
 
 export function district(u: number, z: number, pt = false) {
+  if(u<CITY)return pt?'Serra da Tijuca':'Тижука'
+  if(isPark(u,z)&&u>-100)return pt?'Parque da Orla':'Байк-парк'
   if (u < -310) return pt ? 'Alto de Santa Teresa' : 'Санта-Тереза'
   if (u < -192) return pt ? 'Lapa' : 'Лапа'
   if (z < -385) return pt ? 'Leme' : 'Леме'
@@ -75,6 +100,10 @@ export const RAMPS: Ramp[] = [
   {u: -55, z: -472, length: 5.8, width: 4.1, h: 1.7, dir: -1},
   {u: -79, z: -462, length: 6, width: 4.4, h: 1.9, dir: 1},
   {u: -79, z: -423, length: 5.4, width: 4.4, h: 1.35, dir: 1},
+  {u: -67, z: -464, length: 7.5, width: 5.3, h: 2.4, dir: 1},
+  {u: -67, z: -429, length: 7.5, width: 5.3, h: 2.4, dir: -1},
+  {u: -90, z: -454, length: 6.5, width: 3.9, h: 1.9, dir: -1},
+  {u: -44, z: -444, length: 5.8, width: 3.75, h: 1.6, dir: 1},
 ]
 export function rampHeight(u: number, z: number) {
   for (const ramp of RAMPS) {
@@ -88,7 +117,7 @@ export function rampHeight(u: number, z: number) {
  * A few centimetres of interpolation models the tyre rolling over the curb. */
 export function contactHeight(u:number,z:number) {
   const y=elevation(u,z)
-  if(u>2.32)return y
+  if(u>2.32||u<CITY)return y
   const cross=crossDistance(z)
   if(u>=-27.41){
     const height=y-.047*smooth(-5.21,-5.43,u)
@@ -114,4 +143,5 @@ export const LOOKOUTS = [
   { ...spawn(-261, -63), name: 'Сады Лапы', pt: 'Jardins da Lapa', yaw: -1.6 },
   { ...spawn(-357, 446), name: 'Мирадор', pt: 'Mirante', yaw: 2.04 },
   { ...spawn(21, 747), name: 'Дойс-Ирманс', pt: 'Dois Irmãos', yaw: 3.05 },
+  { ...spawn(-553,-17), name: 'Панорама Рио', pt: 'Vista da Tijuca', yaw: 1.12 },
 ]

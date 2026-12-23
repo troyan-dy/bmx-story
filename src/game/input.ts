@@ -4,7 +4,7 @@ import type { Director } from './camera.ts'
 
 export const shortcuts:Record<string,string>={
   Escape:'escape',KeyP:'pause',KeyF:'photo',KeyC:'camera',KeyH:'hud',KeyB:'bell',
-  KeyR:'reset',KeyM:'map',KeyV:'audio',KeyN:'radio',KeyT:'time',KeyY:'wet',
+  KeyR:'reset',KeyM:'map',KeyV:'audio',KeyN:'radio',KeyT:'time',KeyY:'wet',KeyG:'ghost',
   Enter:'enter',KeyJ:'retry',KeyL:'fullscreen',Tab:'help',
 }
 const steerKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
