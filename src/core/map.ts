@@ -1,0 +1,99 @@
+import { clamp, smooth } from './math.ts'
+import type { Pose } from './math.ts'
+
+// Metres, Y up. The coastal grid uses u = x - coast(z). Negative u goes inland.
+// Geometry, the minimap, collision and ride physics all use this same surface.
+export const BLOCK = 128
+export const EDGE = 768
+export const LIMIT = 814
+export const AVENUES = [-16.3, -107, -207, -305, -400] as const
+export const CROSS = Array.from({length: 13}, (_, i) => (i - 6) * BLOCK)
+export const SEA = -2.35
+export const SHORE = 54
+export const SAND = 12.4
+export const LEFT = -423
+export const coast = (z: number) => .00012*z*z + 7.6*Math.sin(.009*z) + 2.4*Math.sin(.018*z) + 8*Math.sin(.003*z)
+export const slope = (z: number) => .00024*z + .0684*Math.cos(.009*z) + .0432*Math.cos(.018*z) + .024*Math.cos(.003*z)
+export const toWorld = (u: number, z: number) => ({x: coast(z) + u, z})
+export function spawn(u: number, z: number, yaw = -Math.atan(slope(z))): Pose {
+  return {...toWorld(u,z), yaw}
+}
+export const START = spawn(1.05, 96)
+
+export const crossDistance = (z: number) => Math.abs(z - Math.round(z/BLOCK) * BLOCK)
+export const beachEdge = (z: number) => SHORE + Math.sin(.016*z)*4 + Math.sin(.057*z)*1.5
+
+export function elevation(u: number, z: number) {
+  if (u > SAND) {
+    const d = (u - SAND) / (beachEdge(z)-SAND)
+    return -.08 - 2.27*d + Math.sin(Math.PI * clamp(d)) *
+      (.12*Math.sin(.61*u + .096*z) + .06*Math.cos(.3*z-.15*u))
+  }
+  if (u > -35) return 0
+  const foothill = smooth(52, 209, -u)
+  const hill = smooth(146, 412, -u)
+  return foothill * (2.65 + 1.12 * Math.sin(z*.015)) +
+    hill * (36 + 7.1 * Math.cos((z+125)*.008) + 3.4*Math.sin(z*.017))
+}
+
+export type Surface = 'sand' | 'road' | 'cycle' | 'mosaic' | 'grass' | 'stone'
+export function surface(u: number, z: number): Surface {
+  if (u > SAND) return 'sand'
+  if (Math.abs(u) < 2.32) return 'cycle'
+  if (u > 2.32) return 'mosaic'
+  if (u > -5.3) return 'stone'
+  if (u > -27.3) return 'road'
+  if (crossDistance(z) <= 5 || AVENUES.some(k => Math.abs(u-k) <= 5))
+    return u < -225 ? 'stone' : 'road'
+  if (isPark(u, z)) return 'grass'
+  return 'stone'
+}
+
+export function isPark(u: number, z: number) {
+  return (u < -217 && u > -295 && z > -117 && z < -11)
+    || (u < -315 && u > -390 && z > 395 && z < 501)
+    || (u < -38 && u > -97 && z > -501 && z < -395)
+}
+
+export function district(u: number, z: number, pt = false) {
+  if (u < -310) return pt ? 'Alto de Santa Teresa' : 'Санта-Тереза'
+  if (u < -192) return pt ? 'Lapa' : 'Лапа'
+  if (z < -385) return pt ? 'Leme' : 'Леме'
+  if (z > 487) return pt ? 'Arpoador' : 'Арпоадор'
+  if (u < -32) return pt ? 'Copacabana' : 'Копакабана'
+  return pt ? 'Avenida Atlântica' : 'Авенида Атлантика'
+}
+
+export interface Ramp { u: number; z: number; length: number; width: number; h: number; dir: 1 | -1 }
+export const RAMPS: Ramp[] = [
+  {u: 6.5, z: 31, length: 5.3, width: 3.1, h: 1.25, dir: -1},
+  {u: 6.5, z: -195, length: 6, width: 3.5, h: 1.55, dir: -1},
+  {u: 6.5, z: -455, length: 6, width: 3.1, h: 1.7, dir: -1},
+  {u: 6.5, z: 330, length: 5, width: 3.1, h: 1.25, dir: 1},
+  {u: 6.5, z: 575, length: 5.6, width: 3.2, h: 1.5, dir: 1},
+  {u: -55, z: -432, length: 5.5, width: 4.1, h: 1.4, dir: -1},
+  {u: -55, z: -472, length: 5.8, width: 4.1, h: 1.7, dir: -1},
+  {u: -79, z: -462, length: 6, width: 4.4, h: 1.9, dir: 1},
+  {u: -79, z: -423, length: 5.4, width: 4.4, h: 1.35, dir: 1},
+]
+export function rampHeight(u: number, z: number) {
+  for (const ramp of RAMPS) {
+    if (Math.abs(u-ramp.u) > ramp.width*.5) continue
+    const t = .5 + (z-ramp.z)*ramp.dir/ramp.length
+    if (t >= 0 && t <= 1) return ramp.h * t * (.45 + .55*t)
+  }
+  return 0
+}
+export function ground(x: number, z: number) {
+  const u = x - coast(z)
+  return elevation(u,z) + rampHeight(u,z)
+}
+
+export const LOOKOUTS = [
+  { ...spawn(8, 177), name: 'Посто 5', pt: 'Posto 5', yaw: .9 },
+  { ...spawn(27, -590), name: 'Сахарная Голова', pt: 'Pão de Açúcar', yaw: .43 },
+  { ...spawn(-45, -450), name: 'Байк-парк', pt: 'Parque da Orla', yaw: -1.35 },
+  { ...spawn(-261, -63), name: 'Сады Лапы', pt: 'Jardins da Lapa', yaw: -1.6 },
+  { ...spawn(-357, 446), name: 'Мирадор', pt: 'Mirante', yaw: 2.04 },
+  { ...spawn(21, 747), name: 'Дойс-Ирманс', pt: 'Dois Irmãos', yaw: 3.05 },
+]
