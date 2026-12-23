@@ -38,6 +38,15 @@ function anatomy(data: ArrayBuffer) {
 export function body(parent:T.Object3D,assets:Assets) {
   const geo=anatomy(assets.body)
   const mat = new T.MeshStandardMaterial({map:assets.maps.rider,color:0xbb977d,roughness:.63})
+  const cockpit={value:0}
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.cockpit=cockpit
+    shader.vertexShader='uniform float cockpit;\n'+shader.vertexShader
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      if (cockpit > .5 && skinIndex.x < .5) gl_Position=vec4(2.,2.,2.,1.);
+    `)
+  }
   const mesh = new T.SkinnedMesh(geo,mat)
   const bones = Array.from({length:10},()=>new T.Bone())
   mesh.add(...bones)
@@ -73,7 +82,7 @@ export function body(parent:T.Object3D,assets:Assets) {
     align(9,1,neck,headBase,n,p)
     set(0,headBase,p,r)
   }
-  return {leg,arm,head,mesh}
+  return {leg,arm,head,mesh,cockpit}
 }
 
 /** Analytic two-link IK. The pole vector selects a stable plane even close to extension. */

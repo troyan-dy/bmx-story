@@ -19,6 +19,16 @@ Both works are licensed by the author under Creative Commons Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 The full recordings are transcoded at 128 kbps for the in-game radio.
 
+Field recordings
+----------------
+
+On a pebble beach, PD Sounds recording 343, public domain.
+https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg
+Crossfaded to a 38-second loop and transcoded to MP3.
+
+Bell-ring, Nicor, CC0. Transcoded to MP3.
+https://commons.wikimedia.org/wiki/File:Bell-ring.flac
+
 Rider
 -----
 

@@ -254,4 +254,3 @@ export function foliage(scene:T.Scene,maps:Textures,detail:Visibility,obstacles:
   shadows.mesh(scene,ao,false)
   planters.mesh(scene,matte,false)
 }
-

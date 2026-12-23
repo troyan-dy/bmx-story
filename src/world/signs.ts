@@ -32,7 +32,8 @@ export function signs() {
   const map=print(2048,2048,c=>{
     plates.forEach(([text,sub,bg,fg],i)=>{
       c.save()
-      c.translate(i%4*512,Math.floor(i/4)*160)
+      c.translate(i%4*512,Math.floor(i/4)*144)
+      c.scale(1,.9)
       c.fillStyle=bg
       c.fillRect(0,0,512,160)
       c.fillStyle=fg
@@ -79,8 +80,8 @@ export function signs() {
   })
   const mat=pbr(0xffffff,.53,0,{map,vertexColors:true,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.052})
   const uv = (id:number):UV=> {
-    const x=(id%4)*512, y=Math.floor(id/4)*160
-    return [(x+4)/2048,1-(y+156)/2048,(x+508)/2048,1-(y+4)/2048]
+    const x=(id%4)*512, y=Math.floor(id/4)*144
+    return [(x+4)/2048,1-(y+140)/2048,(x+508)/2048,1-(y+4)/2048]
   }
   return {mat,uv}
 }

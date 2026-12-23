@@ -232,5 +232,12 @@ export function cameraFx(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,sky
     renderer.setRenderTarget(null)
     finish.render(renderer)
   }
-  return {resize,frame,uniforms}
+  function dispose() {
+    for (const target of [sceneMap,contactMap,lightMap])target.dispose()
+    for(const quad of [contact,light,finish]){
+      if(quad.material instanceof T.Material)quad.material.dispose()
+      quad.dispose()
+    }
+  }
+  return {resize,frame,uniforms,dispose}
 }

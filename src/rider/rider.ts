@@ -110,12 +110,20 @@ export function rider(scene:T.Scene, assets:Assets) {
       const reach=h.distanceTo(a)
       if(reach>UPPER_ARM+LOWER_ARM-.008) h.lerp(a,1-(UPPER_ARM+LOWER_ARM-.008)/reach)
       joint(k,h,a,pole,UPPER_ARM,LOWER_ARM)
+      if(fpv){
+        // Keep the near shoulder behind the wider cockpit lens.
+        k.copy(a).add(delta.set(.105*s,.026,-.26).normalize().multiplyScalar(LOWER_ARM))
+        h.copy(k).add(delta.set(.071*s,.026,-.26).normalize().multiplyScalar(UPPER_ARM))
+      }
       sleeves[i].position.copy(h)
       sleeves[i].quaternion.setFromUnitVectors(down,tmp.subVectors(k,h).normalize())
       skin.arm(s,h,k,a)
     }
     cap.visible = !fpv
     shirt.visible = !fpv
+    skin.cockpit.value=fpv ? 1 : 0
+    sleeves.forEach(s=>s.visible=!fpv)
+    waist.visible=!fpv
     // Keep arms and legs, with the head behind the camera near plane in cockpit view.
     base.copy(mount.quaternion)
     pitch.copy(root.quaternion)

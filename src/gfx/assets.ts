@@ -8,17 +8,17 @@ const files = [
 ] as const
 export type TextureID = typeof files[number]
 export type Textures = Record<TextureID,T.Texture>
-export interface Assets { maps: Textures; body: ArrayBuffer }
+export interface Assets { maps: Textures; body: ArrayBuffer; people:ArrayBuffer[] }
 
 export async function loadAssets(progress: (p: number) => void): Promise<Assets> {
   const loader = new T.TextureLoader()
   let done = 0
   const maps = {} as Textures
   const base = import.meta.env.BASE_URL
-  const body = fetch(base+'models/rider.bin').then(r=>{
-    if (!r.ok) throw new Error('rider.bin HTTP '+r.status)
+  const bodies=Promise.all(['rider','male','female'].map(file=>fetch(base+'models/'+file+'.bin').then(r=>{
+    if (!r.ok) throw new Error(file+'.bin HTTP '+r.status)
     return r.arrayBuffer()
-  })
+  })))
   await Promise.all(files.map(async id => {
     const map = await loader.loadAsync(base+'textures/'+id+'.webp')
     const sky = ['dawn','noon','dusk'].includes(id)
@@ -31,7 +31,8 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
     maps[id] = map
     progress(++done/(files.length+1))
   }))
-  return {maps,body:await body}
+  const [body,...people]=await bodies
+  return {maps,body,people}
 }
 
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number)=>void
