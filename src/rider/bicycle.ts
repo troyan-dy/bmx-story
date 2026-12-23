@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { TAU, clamp } from '../core/math.ts'
-import { TIRE } from '../core/ride.ts'
+import { TIRE, FRONT, REAR } from '../core/ride.ts'
 import type { Ride } from '../core/ride.ts'
 import { batch, box, grid, hoop, hose, node, oval, part, pbr, tube, vec } from '../gfx/shape.ts'
 import type { XYZ } from '../gfx/shape.ts'
@@ -18,8 +18,6 @@ const leather = pbr(0x202126,.57)
 const red = pbr(0xec3e1b,.2,.3,{emissive:0xff2e0d,emissiveIntensity:1.55})
 const darkRed = pbr(0x9b1609,.3,.3)
 export const CRANK = .169
-export const REAR = -.46
-export const FRONT = .666
 export const AXLE = .329
 export const GRIP = .314
 

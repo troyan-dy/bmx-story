@@ -27,6 +27,7 @@ import { markers } from './markers.ts'
 import { Director } from './camera.ts'
 import { wetRoads } from '../gfx/reflections.ts'
 import { lights } from '../gfx/night.ts'
+import { traces } from '../gfx/traces.ts'
 import type { View } from './camera.ts'
 
 export const QUALITIES=['Экономия','Баланс','Высоко','Ультра']
@@ -78,6 +79,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   const wildlife=atlantic(scene)
   const night=lights(scene)
   const player=rider(scene,assets)
+  const trail=traces(scene)
   const ghost=new Ghost()
   let echo:ReturnType<typeof rider>|undefined
   const trace=new T.MeshBasicMaterial({color:0x7bffe6,transparent:true,opacity:.39,depthWrite:true})
@@ -137,6 +139,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
     sky.uniforms.clock.value=clock
     const v=director.update(b,dt,view,obstacles,clock)
     player.update(b,v.fpv)
+    trail.update(b,clock,prefs.wet,view)
     const rival=challenge.active && view==='ride' && prefs.ghost ? ghost.at(challenge.elapsed):null
     const gap=rival?distance(b,rival):Infinity
     riderLayer.visible=gap>1.38 && gap<68
@@ -192,6 +195,6 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   apply()
   progress(.865)
   await yieldFrame()
-  return {draw,apply,director,obstacles,traffic:vehicles.simulation,evaluate,suggested,maxQuality,renderer,scene,ghost}
+  return {draw,apply,director,obstacles,traffic:vehicles.simulation,evaluate,suggested,maxQuality,renderer,scene,ghost,trail}
 }
 export type World=Awaited<ReturnType<typeof createWorld>>

@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { clamp, smooth } from '../core/math.ts'
 import type { Ride } from '../core/ride.ts'
-import { TIRE } from '../core/ride.ts'
+import { TIRE, REAR } from '../core/ride.ts'
 import type { Assets } from '../gfx/assets.ts'
 import { radial } from '../gfx/assets.ts'
 import { node, vec, Y } from '../gfx/shape.ts'
-import { bicycle, REAR } from './bicycle.ts'
+import { bicycle } from './bicycle.ts'
 import { armatureAngles, stance } from './stance.ts'
 import { body, joint, LOWER_ARM, SHIN, THIGH, UPPER_ARM } from './body.ts'
 import { glove, helmet, KITS, shorts, sock, thigh, top, trainer } from './kit.ts'
@@ -57,6 +57,7 @@ export function rider(scene:T.Scene, assets:Assets) {
     mount.rotation.set(-b.pitch-b.manual*.62,0,b.lean+roll+idle*.056,'ZXY')
     pivot.set(0,TIRE,b.manual*REAR)
     mount.position.copy(pivot).sub(tmp.copy(pivot).applyQuaternion(mount.quaternion))
+    mount.position.y+=TIRE*(Math.cos(mount.rotation.z)/Math.max(.67,Math.cos(b.pitch))-1)
     occlusion.rotation.set(-b.pitch,yaw,0,'YXZ')
     occlusion.position.set(b.x,b.y-b.altitude+.009,b.z)
     occlusion.visible=b.altitude<1.6
@@ -65,7 +66,7 @@ export function rider(scene:T.Scene, assets:Assets) {
     ao[2].material.opacity=.82*(1-b.manual)/(1+b.altitude*18)
     bike.pose(b)
     const air = b.inAir ? clamp(b.altitude*1.6) : 0
-    const tilt = stance(speed,stand,air,b.manual)
+    const tilt = stance(speed,stand,air,b.manual)-b.braking*.064
     pelvis.set(.013*bob*push + idle*.049,
       1.006+.012*push*Math.cos(b.phase*2) + stand*.085 - bounce - idle*.096 + air*.034,
       -.154+stand*.094+idle*.155+.025*air)

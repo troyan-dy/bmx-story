@@ -12,6 +12,8 @@ export const neutral = (): Controls => ({ pedal: 0, brake: 0, turn: 0, sprint: f
 export const STEP = 1/120
 export const TIRE = .337
 export const WHEELBASE = 1.126
+export const REAR = -.46
+export const FRONT = .666
 export const MAX_STAMINA = 8
 export interface RideEvent { kind: 'land' | 'bump' | 'jump' | 'trick' | 'edge'; force: number; name?: string }
 
@@ -22,6 +24,7 @@ export class Ride {
   y = 0
   yaw = 0
   speed = 0
+  braking = 0
   steer = 0
   lean = 0
   pitch = 0
@@ -61,12 +64,27 @@ export class Ride {
   get terrain() { return surface(this.u,this.z) }
   get kmh() { return Math.abs(this.speed) * 3.6 }
 
+  /** Fit both wheel contacts. When the front wheel leaves a lip before the
+   * rear wheel, keep following the takeoff tangent until the bike is airborne. */
+  supportedPitch() {
+    const sx=Math.sin(this.yaw),sz=-Math.cos(this.yaw)
+    const height=ground(this.x,this.z)
+    let a=ground(this.x+sx*REAR,this.z+sz*REAR)
+    let b=ground(this.x+sx*FRONT,this.z+sz*FRONT)
+    if(b<height-.45 && height-a>0)b=height+(height-a)*FRONT/-REAR
+    if(a<height-.45 && height-b>0)a=height+(height-b)*-REAR/FRONT
+    if(b>height+.48 && a<=height)b=height
+    if(a>height+.32 && b<=height)a=height
+    return Math.atan2(b-a,WHEELBASE)
+  }
+
   teleport(pose: Pose) {
     this.x = pose.x
     this.z = pose.z
     this.yaw = pose.yaw
     this.y = ground(this.x,this.z)
-    this.speed = this.vertical = this.steer = this.lean = this.pitch = this.manual = this.hang = 0
+    this.speed = this.vertical = this.steer = this.lean = this.manual = this.hang = this.braking = 0
+    this.pitch=this.supportedPitch()
     this.compression = this.spin = this.sprint = this.pedaling = this.miss = this.jumpQueued = this.manualDistance = 0
     this.exhausted = this.inAir = this.pendingHop = this.pendingTrick = this.trickReady = false
     this.stamina = MAX_STAMINA
@@ -129,6 +147,7 @@ export class Ride {
     const rough = this.terrain === 'grass'
     const speed = Math.abs(this.speed)
     const brake = input.brake > .1
+    this.braking=damp(this.braking,brake&&this.speed>0 ? input.brake:0,12,dt)
     this.compression = damp(this.compression,0,9,dt)
     this.jumpQueued = input.hop && !this.pendingHop ? .125 : this.jumpQueued - dt
     this.pendingHop = input.hop
@@ -253,9 +272,8 @@ export class Ride {
       this.y = height
       this.vertical = clamp((this.y-prev)/dt,-5,7.3)
     }
-    const targetPitch = this.inAir ? clamp(this.vertical*.054,-.26,.34) :
-      Math.atan(grade + (ramp && speed > .6 ? this.vertical/this.speed : 0))
-    this.pitch = damp(this.pitch,targetPitch,13,dt)
+    const targetPitch = this.inAir ? clamp(this.vertical*.054,-.26,.34) : this.supportedPitch()
+    this.pitch = damp(this.pitch,targetPitch,this.inAir?9:ramp>.02?72:22,dt)
     this.odometer += Math.abs(this.speed)*dt
     this.phase = (this.phase + this.pedaling * dt * mix(2.5, 9.65+this.sprint*2.7,smooth(0,12,speed)))%TAU
     this.wheel = (this.wheel + this.speed*dt/TIRE)%TAU

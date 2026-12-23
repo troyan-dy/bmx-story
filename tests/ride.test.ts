@@ -27,6 +27,13 @@ test('the vertical lip of a ramp is solid from behind',()=>{
   assert.ok(r.z<28.36)
 })
 
+test('front contact rises before the crank reaches the ramp, preserving its launch tangent',()=>{
+  const r=new Ride({ ...toWorld(6.5,33.91),yaw:0 })
+  assert.ok(r.pitch>.025)
+  r.teleport({ ...toWorld(6.5,28.49),yaw:0 })
+  assert.ok(r.pitch>.28 && r.pitch<.38)
+})
+
 test('coastal steering aid follows bends and yields to rider input',()=>{
   const r = new Ride(spawn(1,600))
   run(r,110,{pedal:1,sprint:true})

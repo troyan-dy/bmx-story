@@ -115,6 +115,7 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
   }
 
   function ride(pose:Pose,inMotion=false) {
+    world.trail.reset()
     bike.teleport(pose)
     if(inMotion)bike.speed=2.4
     down=challenge.active?3:-2
@@ -153,6 +154,7 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     }
     bike.teleport(pose)
     director.reset()
+    world.trail.reset()
     ui.notify('Снова на маршруте','refresh')
   }
 
