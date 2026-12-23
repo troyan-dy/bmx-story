@@ -8,8 +8,9 @@ import type { Course, Challenge } from '../core/routes.ts'
 import type { Profile } from '../core/profile.ts'
 import { bigButton, header, kbd, tool } from './layout.ts'
 import { icon } from './icons.ts'
+import { asset } from '../resources.ts'
 
-export const TIMES=['Рассвет','День','Закат']
+export const TIMES=['Рассвет','День','Закат','Сумерки']
 const medals={gold:'Золото',silver:'Серебро',bronze:'Бронза',finish:'Финиш'}
 const fmt=(n:number)=>String(n).padStart(2,'0')
 function medallion(c:Course,p:Profile) {
@@ -66,6 +67,7 @@ export function settings(p:Profile,suggested:number,max:number) {
       <div><h3>Мир и райдер</h3>
         ${max>0?cycle('quality','Графика',p.quality<0?'Авто · '+QUALITIES[suggested]:QUALITIES[p.quality]):'<div class="setting-row">Графика · Экономия</div>'}
         ${cycle('lighting','Свет',TIMES[p.time])}
+        ${toggle('wet','После дождя',p.wet)}
         ${cycle('view','Камера',CAMERAS[p.camera])}
         ${cycle('kit','Форма',KITS[p.kit].name)}
         ${toggle('assist','Помощь на велодорожке',p.guide)}
@@ -78,7 +80,7 @@ export function settings(p:Profile,suggested:number,max:number) {
         ${toggle('hud','Показывать интерфейс',p.showHud)}
       </div>
     </div>
-    <div class="prefs-foot"><a href="./CREDITS.txt" target="_blank" rel="noopener">${icon('info')} Авторы и лицензии</a>
+    <div class="prefs-foot"><a href="${asset('CREDITS.txt')}" target="_blank" rel="noopener">${icon('info')} Авторы и лицензии</a>
       <button data-op="escape" class="solid">${icon('check')} Готово</button></div>`
 }
 export function pause(c:Challenge,p:Profile) {

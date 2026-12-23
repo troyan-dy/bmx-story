@@ -24,7 +24,7 @@ h3 {font-weight:800;letter-spacing:-.024em;font-size:20px;margin:6px 0 12px}
 #dialog.finish h2 {margin-top:22px;margin-bottom:6px;font-size:clamp(45px,5vw,71px)}
 #dialog .menu-list {margin:0;max-width:100%;gap:3px}
 #dialog .choice {min-height:clamp(43px,6.86vh,62px);font-size:19px}
-#dialog .choice:before {transform:none;border-radius:4px}
+#dialog .choice:before {inset:0;transform:none;border-radius:4px}
 #dialog .choice:hover, #dialog .choice:focus-visible {transform:none}
 #dialog .choice:not(.main):before {background:transparent}
 #dialog .choice:not(.main):is(:hover,:focus-visible):before {background:#ffffff16}
@@ -142,7 +142,7 @@ input[type=range] {width:min(47%,170px);accent-color:var(--gold);cursor:pointer}
   .option>div>span {font-size:11px}
   .race-detail .note {min-height:0;font-size:12px}
   .map-main {grid-template-columns:minmax(0,1fr) 175px}
-  #city-map {min-height:165px}
+  #city-map {min-height:165px;height:191px}
   .stop {height:30px;font-size:13px}
   .stop em {font-size:15px}
   .map-bottom,.prefs-foot {margin-top:10px}

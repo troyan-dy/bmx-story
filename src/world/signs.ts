@@ -1,5 +1,6 @@
 import { print } from '../gfx/assets.ts'
 import { pbr } from '../gfx/shape.ts'
+import { night } from '../gfx/night.ts'
 import type { XYZ } from '../gfx/shape.ts'
 import type { Build, UV } from './build.ts'
 
@@ -79,6 +80,13 @@ export function signs() {
     }
   })
   const mat=pbr(0xffffff,.53,0,{map,vertexColors:true,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.052})
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.blueHour=night
+    shader.fragmentShader='uniform float blueHour;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance*=1.+12.*blueHour;
+    `)
+  }
   const uv = (id:number):UV=> {
     const x=(id%4)*512, y=Math.floor(id/4)*144
     return [(x+4)/2048,1-(y+140)/2048,(x+508)/2048,1-(y+4)/2048]

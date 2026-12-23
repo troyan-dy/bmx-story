@@ -103,6 +103,10 @@ export function ocean(scene:T.Scene, sky:Atmosphere, quality:number) {
         water=mix(water,vec3(.92,.983,1.)*tint*(.62+lace*.54),foam*.98);
         float fog=1.-exp(-dist*haze*.34);
         vec3 atmosphere=mix(vec3(.36,.6,.77),mist,pow(max(dot(solar,-V),0.),6.));
+        if(blueHour>.5) {
+          atmosphere=vec3(.043,.061,.155);
+          water=mix(water*.39,reflected*.57,fresnel);
+        }
         gl_FragColor=vec4(mix(water,atmosphere*.78,fog),1.);
       }
     `

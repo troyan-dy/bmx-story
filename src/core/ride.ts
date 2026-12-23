@@ -1,6 +1,6 @@
 import { angle, clamp, damp, mix, smooth, TAU } from './math.ts'
 import type { Pose } from './math.ts'
-import { beachEdge, coast, elevation, ground, LEFT, LIMIT, rampHeight, slope, START, surface } from './map.ts'
+import { beachEdge, coast, contactHeight, elevation, ground, LEFT, LIMIT, rampHeight, slope, START, surface } from './map.ts'
 import { Obstacles, pushOut } from './obstacles.ts'
 import type { Obstacle } from './obstacles.ts'
 
@@ -203,7 +203,8 @@ export class Ride {
       }
       this.speed = clamp(this.speed,-3.5,23.5)
     }
-    const prev = this.y
+    const prev = this.y,fromX=this.x,fromZ=this.z
+    const fromRamp=rampHeight(u,fromZ)
     const move = this.speed*dt / Math.sqrt(1+grade*grade)
     this.x += dx*move
     this.z += dz*move
@@ -225,15 +226,20 @@ export class Ride {
     for (const o of moving) {
       if (Math.abs(this.x-o.x)<7 && Math.abs(this.z-o.z)<7) this.collide(o,dx,dz,h,true)
     }
+    if(rampHeight(this.u,this.z) > .21 && ground(this.x,this.z)-prev>.18 && fromRamp<.01) {
+      this.impact=Math.max(Math.abs(this.speed),this.impact)
+      this.x=fromX
+      this.z=fromZ
+      this.speed=-.21*this.speed
+    }
     if (this.impact > 1.2 && this.clock-this.lastBump > .52) {
       this.lastBump = this.clock
       this.events.push({kind:'bump',force:this.impact})
     }
     const newU = this.u, ramp = rampHeight(newU,this.z)
-    const base = elevation(newU,this.z)
-    let height = base + ramp
-    if (height-this.y > .18 && ramp > 0) height = base
-    if (!this.inAir && prev - height > .1 && this.vertical > 1.3) this.takeoff(this.vertical)
+    const base = contactHeight(newU,this.z)
+    const height = base + ramp
+    if (!this.inAir && fromRamp>.12 && ramp===0 && prev-height>.1) this.takeoff(Math.max(0,this.vertical))
     if (this.inAir) {
       this.hang += dt
       this.vertical -= 9.81*dt

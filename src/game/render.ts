@@ -22,6 +22,8 @@ import { traffic } from '../world/traffic.ts'
 import { crowd } from '../world/people.ts'
 import { markers } from './markers.ts'
 import { Director } from './camera.ts'
+import { wetRoads } from '../gfx/reflections.ts'
+import { lights } from '../gfx/night.ts'
 import type { View } from './camera.ts'
 
 export const QUALITIES=['Экономия','Баланс','Высоко','Ультра']
@@ -57,7 +59,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   progress(.47)
   await yieldFrame()
   ocean(scene,sky,quality)
-  groundMesh(scene,maps,detail)
+  const mirror=wetRoads(renderer,camera,groundMesh(scene,maps,detail))
   progress(.55)
   await yieldFrame()
   architecture(scene,maps,detail,obstacles,sign)
@@ -69,6 +71,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
   progress(.76)
   await yieldFrame()
   const wildlife=atlantic(scene)
+  const night=lights(scene)
   const player=rider(scene,assets)
   const people=crowd(scene,assets,obstacles,quality)
   const vehicles=traffic(scene,quality)
@@ -127,7 +130,7 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
     detail.update(camera.position.x,camera.position.z)
     camera.getWorldDirection(forward)
     const photo=view==='photo' ? director.photo : null
-    fx.uniforms.exposure.value=[1.32,1.29,1.46][time]*(photo?.exposure??1)
+    fx.uniforms.exposure.value=[1.32,1.29,1.46,2.15][time]*(photo?.exposure??1)
     fx.uniforms.warmth.value=photo?.warmth??0
     fx.uniforms.aperture.value=photo?.aperture??0
     fx.uniforms.focusDist.value=v.focus
@@ -137,6 +140,8 @@ export async function createWorld(canvas:HTMLCanvasElement,prefs:Profile,progres
     signal(vehicles.simulation.clock)
     people.draw(camera.position,forward,clock,b)
     wildlife(clock)
+    night(b,vehicles.simulation.cars)
+    mirror(scene,quality,prefs.wet,b.x,b.z,view==='photo')
     fx.frame(scene)
   }
   let elapsed=0,frames=0

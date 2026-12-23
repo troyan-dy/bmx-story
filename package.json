@@ -13,7 +13,8 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.ts",
-    "smoke": "node tests/browser.mjs"
+    "smoke": "node tests/browser.mjs",
+    "offline": "npm run typecheck && node tools/offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/three": "0.188.0",
+    "fflate": "0.8.4",
     "meshoptimizer": "1.1.1",
     "playwright": "1.66.1",
     "typescript": "6.0.3",

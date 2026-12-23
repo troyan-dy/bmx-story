@@ -4,6 +4,7 @@ import { grid, part, vec } from './shape.ts'
 import type { Textures } from './assets.ts'
 import { SEA } from '../core/map.ts'
 import { clamp } from '../core/math.ts'
+import { night } from './night.ts'
 
 export const LIGHTS = [
   { sky:'dawn', time:'06:25', alt:.28, yaw:.97, uv:.638, height:.128, radiance:.456,
@@ -12,6 +13,8 @@ export const LIGHTS = [
     tint:[.9,.97,1.05], sun:0xfff2d8, power:3.58, scattered:0xc0e0ef, hemi:0xc1dbff, ground:0xd9bfa9, fill:1.65, density:.00134 },
   { sky:'dusk', time:'17:45', alt:.193, yaw:2.33, uv:.60, height:.041, radiance:.55,
     tint:[1.25,.78,.85], sun:0xffb36d, power:6, scattered:0xf4b999, hemi:0xadc2ff, ground:0xffb37f, fill:1.45, density:.00212 },
+  { sky:'blue', time:'18:35', alt:.31, yaw:.73, uv:.612, height:.085, radiance:.172,
+    tint:[.64,.58,1.08], sun:0xa3b4ff, power:.788, scattered:0x485886, hemi:0x879fe6, ground:0x9a6f74, fill:.93, density:.0019 },
 ] as const
 
 export const skyMath = /* glsl */`
@@ -23,6 +26,7 @@ export const skyMath = /* glsl */`
   uniform vec3 lightColor;
   uniform float power;
   uniform float haze;
+  uniform float blueHour;
   const float pi = 3.14159265359;
   vec3 skyRadiance(vec3 d) {
     float altitude = asin(clamp(d.y,0.,1.));
@@ -33,12 +37,20 @@ export const skyMath = /* glsl */`
     vec3 encoded = texture(vault,vec2(azimuth,clamp(b*.63661977,.002,.999))).rgb;
     vec3 raw = (exp2(encoded*8.)-1.) * (sphere.w/6.) * tint;
     float mu = clamp(dot(solar,d),0.,1.);
-    float sun = 1.-smoothstep(.0041,.0059,length(solar-d));
-    vec3 atm = mix(vec3(.185,.4,.72),mist,exp(-altitude*3.1));
-    raw = mix(raw,atm,.23);
-    raw = mix(raw, mist*.88, .45*exp(-altitude*12.));
-    raw += (sun*22.+pow(mu,1100.)*1.6+pow(mu,18.)*.32)*lightColor;
-    return mix(mist*.68,raw,smoothstep(-.06,.005,d.y));
+    if(blueHour>.5) {
+      vec3 hue=mix(vec3(.066,.118,.334),vec3(.554,.12,.17),pow(mu,3.)*exp(-altitude*3.13));
+      vec3 sunset=mix(vec3(.122,.114,.34),vec3(1.33,.266,.09),pow(mu,7.));
+      vec3 purple=mix(vec3(.045,.089,.222),vec3(.575,.147,.31),exp(-altitude*6.)*pow(mu,2.));
+      raw=pow(max(raw,vec3(0.)),vec3(.8))*hue*1.91+purple*.34;
+      raw=mix(raw,sunset,.77*exp(-altitude*8.6));
+    }else{
+      float sun = 1.-smoothstep(.0041,.0059,length(solar-d));
+      vec3 atm = mix(vec3(.185,.4,.72),mist,exp(-altitude*3.1));
+      raw = mix(raw,atm,.23);
+      raw = mix(raw, mist*.88, .45*exp(-altitude*12.));
+      raw += (sun*22.+pow(mu,1100.)*1.6+pow(mu,18.)*.32)*lightColor;
+    }
+    return mix(mist*(.68-.26*blueHour),raw,smoothstep(-.06,.005,d.y));
   }
 `
 
@@ -66,7 +78,7 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
   const uniforms = {
     solar:{value:sun.position}, vault:{value:maps.dawn},
     sphere:{value:new T.Vector4()}, tint:{value:new T.Color()}, mist:{value:new T.Color()},
-    lightColor:{value:sun.color}, power:{value:1}, haze:{value:.002}, clock:{value:0},
+    lightColor:{value:sun.color}, power:{value:1}, haze:{value:.002}, clock:{value:0},blueHour:night,
   }
   const skyMaterial=new T.ShaderMaterial({
     uniforms, side:T.BackSide, depthWrite:false,
@@ -113,7 +125,7 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
         varying vec3 world;
         uniform sampler2D viewMap;
         uniform vec3 mist,tint,solar;
-        uniform float haze, size;
+        uniform float haze, size, blueHour;
         void main(){
           vec4 texel=texture(viewMap,st);
           if(texel.a<.095)discard;
@@ -123,6 +135,12 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
           float extinction = 1.-exp(-haze*length(d)*.154*size*h);
           vec3 light = mix(vec3(.42,.61,.77),mist*.91,pow(sunlit,6.));
           vec3 color=texel.rgb*tint*(1.07+.21*st.y);
+          if (blueHour>.5){
+            color*=vec3(.164,.16,.265);
+            light=mix(vec3(.061,.083,.176),vec3(.174,.089,.174),pow(sunlit,3.));
+            float dots=step(.51,texel.r)*step(.89,fract(sin(dot(floor(st*vec2(1550.,516.)),vec2(13.13,32.335)))*713.91));
+            color+=vec3(1.75,.813,.235)*dots*(1.-smoothstep(.08,.31,st.y));
+          }
           gl_FragColor=vec4(mix(color,light,extinction),1.);
         }`
     })
@@ -141,7 +159,8 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
   env.add(probeSky)
   const environments = new Map<number,T.WebGLRenderTarget>()
   function setTime(index:number) {
-    const light=LIGHTS[clamp(index,0,2)]
+    const light=LIGHTS[clamp(index,0,LIGHTS.length-1)]
+    night.value=index===3 ? 1:0
     const az=light.yaw,alt=light.alt
     sun.position.set(Math.sin(az)*Math.cos(alt),Math.sin(alt),-Math.cos(az)*Math.cos(alt)).normalize()
     sun.color.set(light.sun)
@@ -161,7 +180,7 @@ export function atmosphere(scene:T.Scene,renderer:T.WebGLRenderer,maps:Textures,
       environments.set(index,pmrem.fromScene(env,.04,.05,30,{size:quality>1?256:128}))
     }
     scene.environment=environments.get(index)!.texture
-    scene.environmentIntensity=.38
+    scene.environmentIntensity=night.value?.237:.38
   }
   setTime(0)
   return {sun,uniforms,setTime}

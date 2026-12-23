@@ -80,7 +80,7 @@ export class Director {
     this.focusY=ease(this.focusY,basis,19)
     const grade=clamp(b.pitch,-.39,.38)*Math.cos(dYaw)
     this.tilt=ease(this.tilt,grade,4.1)
-    const roll=photo?cfg.roll:home ? .012*Math.sin(.28*time) : finish?.027:b.lean*(fpv?.185:.056)+shake*.42
+    const roll=photo?cfg.roll:home ? .012*Math.sin(.28*time) : finish?.027:-b.lean*(fpv?.185:.056)+shake*.42
     this.roll=ease(this.roll,roll,9)
     let fov=photo ? cfg.zoom : fpv ? 76+speed*7 : home||finish ? 45.4 : sport?47+speed*8:51+speed*9
     if(portrait)fov+=fpv?7:home?13:10
@@ -88,7 +88,7 @@ export class Director {
     if(fpv){
       const shakeY=.012*Math.sin(b.phase*2)*b.pedaling
       eye.set(b.x,this.focusY+1.482+shakeY-b.compression*.071+shake,b.z)
-      eye.addScaledVector(side,-b.lean*.38)
+      eye.addScaledVector(side,b.lean*.38)
       const tip=this.tilt*.87-.247-this.dragPitch+b.manual*.1
       target.copy(eye).add(dir)
       target.y+=Math.tan(tip)

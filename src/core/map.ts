@@ -84,9 +84,27 @@ export function rampHeight(u: number, z: number) {
   }
   return 0
 }
+/** Surface of the playable road including gutter height and median.
+ * A few centimetres of interpolation models the tyre rolling over the curb. */
+export function contactHeight(u:number,z:number) {
+  const y=elevation(u,z)
+  if(u>2.32)return y
+  const cross=crossDistance(z)
+  if(u>=-27.41){
+    const height=y-.047*smooth(-5.21,-5.43,u)
+    const median=(1-smooth(.53,.87,Math.abs(u+16.3)))*smooth(5.87,6.19,cross)
+    return height+median*.137
+  }
+  if(cross<5.12)return y-.025*(1-smooth(4.91,5.12,cross))
+  for(let i=1;i<AVENUES.length;i++) {
+    const d=Math.abs(u-AVENUES[i])
+    if(d<5.18)return y-.033*(1-smooth(4.85,5.18,d))
+  }
+  return y+(isPark(u,z)?.033:0)
+}
 export function ground(x: number, z: number) {
   const u = x - coast(z)
-  return elevation(u,z) + rampHeight(u,z)
+  return contactHeight(u,z) + rampHeight(u,z)
 }
 
 export const LOOKOUTS = [

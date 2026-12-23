@@ -82,7 +82,7 @@ progress::-moz-progress-bar {background:var(--gold)}
 .choice {position:relative;isolation:isolate;font-size:clamp(17px,1.68vw,24px);width:100%;gap:16px;
   min-height:clamp(51px,7.44vh,73px);justify-content:space-between;font-weight:800;letter-spacing:-.043em;
   padding:0 clamp(17px,1.66vw,28px);text-align:left;transition:color .15s,transform .15s}
-.choice:before {content:"";position:absolute;inset:0;background:#0b1a1b80;border-left:3px solid transparent;z-index:-1;transform:skew(-9deg);transition:background .15s}
+.choice:before {content:"";position:absolute;inset:0 5px;background:#0b1a1b80;border-left:3px solid transparent;z-index:-1;transform:skew(-9deg);transition:background .15s}
 .choice span {gap:clamp(12px,1.04vw,23px);white-space:nowrap}
 #home .choice {font-size:clamp(16px,1.61vw,22px)}
 .choice .icon {font-size:.91em}

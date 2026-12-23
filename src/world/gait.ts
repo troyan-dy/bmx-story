@@ -87,6 +87,7 @@ export function personGroup(data:ArrayBuffer,capacity:number) {
   const src=new Float32Array(data,0,26)
   const [count,num]=src
   const bind=Array.from({length:8},(_,i)=>vec().fromArray(src,2+3*i))
+  const [,elbow,,hip,knee,foot,,neck]=bind
   const raw=new T.InterleavedBuffer(new Float32Array(data,26*4,count*11),11)
   geo.setAttribute('position',new T.InterleavedBufferAttribute(raw,3,0))
   geo.setAttribute('normal',new T.InterleavedBufferAttribute(raw,3,3))
@@ -111,17 +112,40 @@ export function personGroup(data:ArrayBuffer,capacity:number) {
           objectNormal = mat3(bones)*objectNormal;
         `).replace('#include <begin_vertex>','vec3 transformed = (bones*vec4(position,1.)).xyz;')
       if(material===mat) {
-        shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+        const varyings='varying vec3 rest; varying vec3 dye; varying vec3 jersey; varying vec3 denim; varying float region; varying float variant;\n'
+        shader.vertexShader=varyings+shader.vertexShader.replace('#include <color_vertex>',`
           #include <color_vertex>
-          vec3 skinTone=instanceColor;
-          vec3 base=skinTone;
-          if(jointData.w==1.) base=shirt;
-          if(jointData.w==2.) base=shorts;
-          if(jointData.w==3.) base=vec3(.69,.655,.581);
-          if(jointData.w==4.) base=vec3(.045,.023,.013)*phaseData.z;
-          if(jointData.w==5.) base=vec3(.01,.014,.017);
-          vColor=vec4(base,1.);
+          rest=position;
+          jersey=shirt;
+          denim=shorts;
+          dye=instanceColor;
+          variant=phaseData.z;
+          region=jointData.w;
+          vColor=vec4(1.);
         `)
+        shader.fragmentShader=varyings+shader.fragmentShader
+          .replace('#include <color_fragment>',`
+            vec3 paint=dye;
+            bool arm=abs(rest.x)>.246 && rest.y>${(hip.y-.12).toFixed(4)};
+            float t=rest.y-${hip.y.toFixed(5)};
+            float sleeve=rest.y-${elbow.y.toFixed(5)}+.8*(.297-abs(rest.x));
+            float hem=rest.y-${knee.y.toFixed(5)}-.085-.044*sin(variant*35.);
+            if(region>4.5)paint=vec3(.016,.03,.044);
+            else if(region>3.5)paint=vec3(.043,.021,.014)*variant;
+            else if((arm?sleeve>.09:t>.016)&&rest.y<${(neck.y-.024).toFixed(4)}) {
+              paint=jersey;
+              if(variant>1.46)paint*=.71+.28*step(0.,sin(rest.y*92.));
+              if(arm && sleeve<.106)paint=denim;
+              if(!arm&&abs(t-.318)<.018 && variant<.8)paint=vec3(.815,.791,.736);
+            } else if(!arm && hem>0. && t<=.016) {
+              paint=denim;
+              if(hem<.014)paint*=1.6;
+            } else if(rest.y<${(foot.y+.063).toFixed(4)}) {
+              paint=vec3(.72,.706,.633);
+              if(rest.y<.024)paint=vec3(.142,.153,.143);
+            }
+            diffuseColor.rgb*=paint;
+          `)
       }
     }
   }

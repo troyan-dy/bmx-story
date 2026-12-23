@@ -1,10 +1,11 @@
 import * as T from 'three'
+import { asset } from '../resources.ts'
 
 const files = [
   'asphalt', 'asphalt-n', 'dust', 'dust-n', 'bark', 'bark-n', 'frond', 'sand', 'sand-n',
   'stone', 'stone-n', 'tiles', 'tiles-n', 'earth', 'wall', 'plaster', 'rock',
   'dois', 'corcovado', 'pao', 'ipanema', 'lojas', 'rider', 'dawn', 'noon', 'dusk', 'terraces', 'canopy',
-  'casario', 'mural', 'windows',
+  'casario', 'mural', 'windows','blue',
 ] as const
 export type TextureID = typeof files[number]
 export type Textures = Record<TextureID,T.Texture>
@@ -14,14 +15,13 @@ export async function loadAssets(progress: (p: number) => void): Promise<Assets>
   const loader = new T.TextureLoader()
   let done = 0
   const maps = {} as Textures
-  const base = import.meta.env.BASE_URL
-  const bodies=Promise.all(['rider','male','female'].map(file=>fetch(base+'models/'+file+'.bin').then(r=>{
+  const bodies=Promise.all(['rider','male','female'].map(file=>fetch(asset('models/'+file+'.bin')).then(r=>{
     if (!r.ok) throw new Error(file+'.bin HTTP '+r.status)
     return r.arrayBuffer()
   })))
   await Promise.all(files.map(async id => {
-    const map = await loader.loadAsync(base+'textures/'+id+'.webp')
-    const sky = ['dawn','noon','dusk'].includes(id)
+    const map = await loader.loadAsync(asset('textures/'+id+'.webp'))
+    const sky = ['dawn','noon','dusk','blue'].includes(id)
     const cutout = ['corcovado','pao','dois','rider','frond','canopy'].includes(id)
     if (!id.endsWith('-n') && !sky) map.colorSpace = T.SRGBColorSpace
     if (!cutout) map.wrapS = T.RepeatWrapping

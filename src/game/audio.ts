@@ -2,9 +2,10 @@ import { clamp, random } from '../core/math.ts'
 import type { Profile } from '../core/profile.ts'
 import type { Ride } from '../core/ride.ts'
 import type { Traffic } from '../core/traffic.ts'
+import { asset } from '../resources.ts'
 
 export const SONGS=['BossaBossa','Bossa Antigua']
-const sound=(name:string)=>import.meta.env.BASE_URL+'sound/'+name+'.mp3'
+const sound=(name:string)=>asset('sound/'+name+'.mp3')
 interface Bed { source:AudioBufferSourceNode; gain:GainNode; filter:BiquadFilterNode }
 interface Mixer {
   ctx:AudioContext; output:GainNode; tires:Bed; wind:Bed; ratchet:Bed; cars:Bed; motor:Bed; sea:GainNode

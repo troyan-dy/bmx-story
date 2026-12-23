@@ -46,6 +46,7 @@ for (const [name,id,avg] of [
   ['dawn','table_mountain_2_puresky',.1695],
   ['noon','evening_road_01_puresky',.8257],
   ['dusk','industrial_sunset_02_puresky',.643],
+  ['blue','kloppenheim_06_puresky',.6488],
 ]) {
   const bytes = readFileSync(source('HDRIs/hdr/4k', id + '_4k.hdr'))
   const { width, height, data } = new HDRLoader().setDataType(FloatType).parse(bytes.buffer)

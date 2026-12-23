@@ -3,6 +3,7 @@ import { AVENUES, BLOCK, coast, elevation, isPark, slope } from '../core/map.ts'
 import { pick, random } from '../core/math.ts'
 import type { Obstacles } from '../core/obstacles.ts'
 import { pbr } from '../gfx/shape.ts'
+import { night } from '../gfx/night.ts'
 import type { Textures } from '../gfx/assets.ts'
 import { Build, paintBoxAt, Visibility } from './build.ts'
 import type { UV } from './build.ts'
@@ -18,12 +19,35 @@ function facade(map:T.Texture, glass=false,shop=false) {
   const mat=pbr(0xffffff,.75,0,{map,vertexColors:true,
     emissiveMap:shop?map:null,emissive:0xffffff,emissiveIntensity:shop?.28:0})
   if(glass) {
-    mat.customProgramCacheKey=()=> 'residentialGlass'
+    mat.customProgramCacheKey=()=> 'residentialGlass'+map.name
     mat.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      shader.uniforms.blueHour=night
+      shader.fragmentShader='uniform float blueHour;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
         float pane = smoothstep(.93,1.3,diffuseColor.b/max(diffuseColor.r,.02));
         float roughnessFactor = mix(.74,.16,pane);
       `).replace('#include <metalnessmap_fragment>','float metalnessFactor = pane*.45;')
+      .replace('#include <emissivemap_fragment>',`
+        if(blueHour>.5){
+          vec2 rect=vMapUv*vec2(${map.name==='ipanema' ? '8.0,8.0':'5.0,5.0'});
+          vec2 city=floor(vColor.rg*16.+rect);
+          float occupancy=fract(sin(dot(city,vec2(324.23,1.34)))*23187.459);
+          float bulb=step(.51,occupancy)*(.9+.74*occupancy);
+          vec2 uvCell=abs(fract(rect)-.5);
+          float shade=(1.-smoothstep(.34,.399,uvCell.y))*(1.-smoothstep(.405,.486,uvCell.x));
+          float transmitting=1.-smoothstep(.26,.55,diffuseColor.r);
+          vec3 lamp=mix(vec3(1.,.419,.173),vec3(.69,.77,1.),step(.926,occupancy));
+          totalEmissiveRadiance+=lamp*shade*bulb*(.039+diffuseColor.g*1.94)*transmitting;
+        }
+      `)
+    }
+  } else if(shop){
+    mat.customProgramCacheKey=()=> 'shopWindow'
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.blueHour=night
+      shader.fragmentShader='uniform float blueHour;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance*=1.+3.9*blueHour;
+      `)
     }
   }
   return mat

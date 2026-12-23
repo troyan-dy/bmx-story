@@ -190,8 +190,8 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
     const n=direction==='prev'?-1:1
     switch(key) {
       case 'tone': case 'lighting':case 'time':
-        if(challenge.course)startTime=wrap(startTime+n,3)
-        else prefs.time=wrap(prefs.time+n,3)
+        if(challenge.course)startTime=wrap(startTime+n,TIMES.length)
+        else prefs.time=wrap(prefs.time+n,TIMES.length)
         if(menu!=='settings' && page!=='home')ui.notify(TIMES[challenge.course?startTime:prefs.time],'sun')
         break
       case 'view': case 'camera':
@@ -203,6 +203,10 @@ export function start(canvas:HTMLCanvasElement,world:World,prefs:Profile) {
       case 'quality':prefs.quality=wrap(prefs.quality+1+n,world.maxQuality+2)-1;break
       case 'kit':prefs.kit=wrap(prefs.kit+n,KITS.length);break
       case 'assist':prefs.guide=!prefs.guide;break
+      case 'wet':
+        prefs.wet=!prefs.wet
+        if(!menu)ui.notify(prefs.wet?'После дождя':'Сухой асфальт','sun')
+        break
       case 'music':prefs.music=!prefs.music;if(prefs.music)prefs.audio=true;break
       case 'hud':
         if(page==='photo'){get('photo').classList.toggle('clean');return}

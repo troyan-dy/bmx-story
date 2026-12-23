@@ -222,7 +222,7 @@ export function cameraFx(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,sky
     p.copy(sky.sun.position).multiplyScalar(1200).add(camera.position).project(camera)
     camera.getWorldDirection(d)
     const visible = d.dot(sky.sun.position)>0 ? clamp((1.21-Math.max(Math.abs(p.x),Math.abs(p.y)))*4.76) : 0
-    uniforms.disc.value.set(.5+.5*p.x,.5+.5*p.y,visible)
+    uniforms.disc.value.set(.5+.5*p.x,.5+.5*p.y,visible*(1-sky.uniforms.blueHour.value))
     if(quality>0) {
       renderer.setRenderTarget(contactMap)
       contact.render(renderer)

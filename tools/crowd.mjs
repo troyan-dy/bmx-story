@@ -2,7 +2,7 @@
 // Each vertex carries a material region and two skeletal influences.
 import { writeFileSync } from 'node:fs'
 import { MeshoptSimplifier } from 'meshoptimizer'
-import { Vector3 } from 'three'
+import { SphereGeometry, Vector3 } from 'three'
 import { model } from './human.mjs'
 await MeshoptSimplifier.ready
 
@@ -24,12 +24,12 @@ for (const gender of ['male','female']) {
   function pos(p) {return new Vector3(.1*p.x,.1*(p.y-floor),.1*p.z)}
   const orig = v.map(pos)
   const bind = ['upperarm01.L','lowerarm01.L','wrist.L','upperleg01.L','lowerleg01.L','foot.L','head','neck01'].map(n=>pos(joints[n][0]))
-  const [sh,el,,hip,knee,ankle,head,neck]=bind
+  const [sh,el,wrist,hip,knee,ankle,head,neck]=bind
   const headHeight = Math.max(...orig.slice(0,13380).map(p=>p.y))
   const bone=orig.map(()=>new Float32Array(12))
   for(const [name,entries] of Object.entries(weights))for(const [i,w] of entries)bone[i][jointId(name)]+=w
   const facesIn = faces.flatMap(f=>[f[0][0],f[1][0],f[2][0],f[0][0],f[2][0],f[3][0]])
-  const [triangles]=MeshoptSimplifier.simplify(new Uint32Array(facesIn),Float32Array.from(orig.flatMap(v=>v.toArray())),3,2400*3,.02,['Prune','Regularize'])
+  const [triangles]=MeshoptSimplifier.simplify(new Uint32Array(facesIn),Float32Array.from(orig.flatMap(v=>v.toArray())),3,3290*3,.02,['Prune','Regularize'])
   const base=orig.map((p,i)=>{
     const groups = [...bone[i]].map((w,j)=>[j,w]).sort((a,b)=>b[1]-a[1])
     const [main,first]=groups[0]
@@ -62,9 +62,39 @@ for (const gender of ['male','female']) {
       }
     }
     if(shoe) {v.addScaledVector(norm[i],.011);v.y=Math.max(.006,v.y)}
+    if(cat>=2 && cat<=5 && v.y<wrist.y) {
+      // Shorten the spread of fingers in the open hand bind pose.
+      const t=Math.max(0,Math.min(1,(wrist.y-v.y)/.081))
+      v.z+=(wrist.z+.066-v.z)*t*.83
+      v.x+=(Math.sign(v.x)*(wrist.x+.03)-v.x)*t*.49
+    }
     return v
   })
   const buffer=[],ids=[],seen=new Map()
+  function accessory(p,size,id,region,steps=10) {
+    const geom=new SphereGeometry(1,steps,Math.round(steps*.68))
+    const attr=geom.getAttribute('position')
+    const start=buffer.length/11
+    for(let i=0;i<attr.count;i++){
+      const n=new Vector3().fromBufferAttribute(attr,i)
+      const v=n.clone().multiply(new Vector3(...size)).add(new Vector3(...p))
+      n.divide(new Vector3(...size)).normalize()
+      buffer.push(...v.toArray(),...n.toArray(),id,id,1,region,.84+.16*Math.cos(i))
+    }
+    for(const i of geom.index.array)ids.push(start+i)
+  }
+  const brow=head.y+.031
+  for(const s of [-1,1]){
+    accessory([s*.034,brow,.157],[.042,.022,.018],1,5,12)
+    accessory([s*.074,brow+.002,.105],[.008,.005,.054],1,5,6)
+  }
+  accessory([0,brow+.006,.16],[.029,.006,.013],1,5,8)
+  accessory([0,head.y+.085,head.z-.014],[.092,.078,.107],1,4,14)
+  accessory([0,head.y+.036,head.z-.053],[.086,.092,.057],1,4,12)
+  if(woman) {
+    accessory([0,head.y+.055,head.z-.138],[.046,.048,.045],1,4)
+    accessory([0,head.y-.028,head.z-.162],[.041,.103,.038],1,4)
+  }
   for(let i=0;i<triangles.length;i+=3) {
     const tri=triangles.subarray(i,i+3)
     const p=[...tri].reduce((a,id)=>a.add(orig[id]),new Vector3()).divideScalar(3)
@@ -77,7 +107,6 @@ for (const gender of ['male','female']) {
     else if(p.y>=knee.y+.068 && p.y<=hip.y+.021) region=2
     else if(p.y<ankle.y+.032) region=3
     else if(p.y>head.y+.056+Math.max(-.086,(p.z-head.z)*.81) && p.z<head.z+.078) region=4
-    else if(p.y>head.y+.023 && p.y<head.y+.056 && p.z>head.z+.088) region=5
     if(p.y>headHeight-.032) region=4
     for(const id of tri) {
       const key=id*8+region

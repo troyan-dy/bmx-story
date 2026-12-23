@@ -62,6 +62,7 @@ https://polyhaven.com/a/worn_plaster_wall        Dimitrios Savva
 https://polyhaven.com/a/table_mountain_2_puresky Greg Zaal, Jarod Guest
 https://polyhaven.com/a/evening_road_01_puresky  Jarod Guest, Sergej Majboroda
 https://polyhaven.com/a/industrial_sunset_02_puresky  Jarod Guest, Sergej Majboroda
+https://polyhaven.com/a/kloppenheim_06_puresky   Greg Zaal, Jarod Guest
 
 The horizon artwork, palm frond and canopy textures, apartment facades,
 shopfronts and macaw mural were generated for ORLA with OpenAI image generation.

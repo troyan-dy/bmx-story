@@ -12,10 +12,19 @@ function run(r: Ride, seconds: number, buttons: Partial<Controls> = {}, obstacle
 }
 
 test('world coordinates, beach and hill match physics',()=>{
-  for (const [u,z] of [[-400,128],[0,2],[43,720],[5,592],[-75,-400]]) {
+  for (const [u,z] of [[-385,143],[0,2],[43,720],[5,592],[-75,-392]]) {
     assert.ok(Math.abs(ground(toWorld(u,z).x,z)-elevation(u,z)) < 1e-6)
   }
   assert.ok(elevation(-400,0)>40 && elevation(47,0)<-1)
+  assert.equal(ground(toWorld(-10,65).x,65),-.047)
+})
+
+test('the vertical lip of a ramp is solid from behind',()=>{
+  const r = new Ride(spawn(6.5,23,Math.PI))
+  r.speed=9
+  run(r,1.3,{pedal:1})
+  assert.ok(r.events.some(e=>e.kind==='bump'))
+  assert.ok(r.z<28.36)
 })
 
 test('coastal steering aid follows bends and yields to rider input',()=>{

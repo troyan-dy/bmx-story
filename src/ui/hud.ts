@@ -38,7 +38,7 @@ export function hud(p:Profile,challenge:Challenge,map:ReturnType<typeof mapView>
   }
   function updateTools() {
     const clock=LIGHTS[p.time]
-    get('home-time').innerHTML=icon(p.time===1?'sun':'sunset')+TIMES[p.time]+' · '+clock.time
+    get('home-time').innerHTML=icon(p.time===1?'sun':p.time===3?'moon':'sunset')+TIMES[p.time]+' · '+clock.time
     const mute=document.querySelector<HTMLButtonElement>('#home [data-op="audio"]')!
     mute.innerHTML=icon(p.audio?'sound':'mute')
     mute.title=p.audio?'Выключить звук · V':'Включить звук · V'

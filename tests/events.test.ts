@@ -37,7 +37,7 @@ test('freestyle only counts points since the bell and prefers high scores',()=>{
 })
 test('races prefer low times and settings tolerate old or damaged saves',()=>{
   const p=profile({time:500,kit:-9,best:{unknown:4,volta:-31},volume:NaN})
-  assert.equal(p.time,2)
+  assert.equal(p.time,3)
   assert.equal(p.volume,.52)
   assert.equal(p.kit,0)
   assert.deepEqual(p.best,{})

@@ -52,7 +52,7 @@ export function crowd(scene:T.Scene,assets:Assets,world:Obstacles,quality:number
     const body=action===ROLL?0:rand()<.49?0:1
     const speed = action===RUN ? rand(2.84,3.83):action===WALK ? rand(1.11,1.52) : action===ROLL ? rand(4.21,6.11) : 0
     actors.push({u,z,dir,type:action,body,speed,height:rand(.93,1.05),phase:rand(),hair:rand(.3,2.2),idle:rand(0,TAU),
-      skin:new T.Color(pick(rand,skin)),top:new T.Color(pick(rand,top)),shorts:new T.Color(pick(rand,[0x172842,0x363330,0x2d364b,0x434d56,0x2d5565,0x192129,0xe1b566])),
+      skin:new T.Color(pick(rand,skin)),top:new T.Color(pick(rand,top)),shorts:new T.Color(pick(rand,[0x172842,0x363330,0x2d364b,0x434d56,0x2d5565,0x192129,0x274c65])),
     })
   }
   for(let i=0;i<122;i++) {

@@ -5,6 +5,9 @@ import { print } from '../gfx/assets.ts'
 import { AVENUES, BLOCK, coast, CROSS, EDGE, elevation, LEFT, RAMPS, SAND, slope } from '../core/map.ts'
 import { mix, random } from '../core/math.ts'
 import { Build, Visibility } from './build.ts'
+import { PAVEMENT, puddles, reflectionGLSL, reflectionUniforms, wetLight } from '../gfx/reflections.ts'
+import type { WetRoad } from '../gfx/reflections.ts'
+import { night, pools } from '../gfx/night.ts'
 import type { XYZ } from '../gfx/shape.ts'
 
 type Kind = 'road'|'cycle'|'wave'|'tile'|'sand'|'stone'|'green'
@@ -46,6 +49,7 @@ const surfaces:Record<Kind,string> = {
     float abrasion = smoothstep(.25,.55,wear.r+albedo.r+.02*varia);
     vec3 pigment = vec3(.303,.061,.041)*(albedo.r*6.9+.38);
     albedo = mix(albedo,pigment,(.95-.4*abrasion)*(.8+.2*fade));
+    albedo*=mix(1.,.52,smoothstep(1.86,2.4,t));
     albedo *= .82+varia*.23+.11*tires;
     float rim = stripe(t-2.116,.068,aa);
     float center = stripe(at.x,.053,aa) * stripe(mod(at.y+1.,5.8)-2.9,1.33,aa);
@@ -97,7 +101,7 @@ const surfaces:Record<Kind,string> = {
   `
 }
 
-function material(maps:Textures,kind:Kind) {
+function material(maps:Textures,kind:Kind,water:WetRoad) {
   const name = ({road:'asphalt',cycle:'asphalt',sand:'sand',stone:'stone',wave:'stone',tile:'tiles',green:'earth'} as const)[kind]
   const scale=periods[kind]
   const normal = kind==='wave' ? .61 : kind==='sand' ? .49 : .65
@@ -108,6 +112,16 @@ function material(maps:Textures,kind:Kind) {
   mat.customProgramCacheKey=()=>kind
   mat.onBeforeCompile=shader=>{
     shader.uniforms.patina={value:maps.dust}
+    const wet=kind!=='sand' && kind!=='green'
+    if(wet) {
+      Object.assign(shader.uniforms,water)
+      shader.uniforms.blueHour=night
+      shader.vertexShader='varying vec3 streetPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        streetPosition=position;
+      `)
+      shader.fragmentShader='uniform float blueHour;\n'+reflectionGLSL+shader.fragmentShader.replace('#include <opaque_fragment>',pools+wetLight+'\n#include <opaque_fragment>')
+    }
     shader.fragmentShader=common+shader.fragmentShader
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', /* glsl */`
       vec2 at = vMapUv*vec2(${scale},-${scale});
@@ -119,6 +133,7 @@ function material(maps:Textures,kind:Kind) {
       float surfaceGloss=.79;
       ${surfaces[kind]}
       diffuseColor.rgb *= albedo;
+      ${wet ? puddles:''}
     `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor = surfaceGloss;')
   }
@@ -152,10 +167,11 @@ function symbolTexture() {
 
 export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
   const palette = new Map<Kind,T.MeshStandardMaterial>()
+  const water=reflectionUniforms()
   const concrete=pbr(0xffffff,.86,0,{vertexColors:true})
   const symbol=symbolTexture()
   function strip(kind:Kind,left:number,right:number,near:number,far:number,bias=0) {
-    if(!palette.has(kind)) palette.set(kind,material(maps,kind))
+    if(!palette.has(kind)) palette.set(kind,material(maps,kind,water))
     const dx=kind==='sand'?1.1:5
     const columns=Math.max(1,Math.ceil((right-left)/dx))
     const rows=Math.max(1,Math.ceil((far-near)/(kind==='sand'?1.25:2)))
@@ -168,6 +184,7 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
       uv.setXY(i,mix(left,right,uv.getX(i))/periods[kind],-mix(near,far,uv.getY(i))/periods[kind])
     }
     const mesh=new T.Mesh(geo,palette.get(kind))
+    mesh.layers.set(PAVEMENT)
     mesh.receiveShadow=true
     scene.add(mesh)
   }
@@ -264,4 +281,5 @@ export function groundMesh(scene:T.Scene, maps:Textures,detail:Visibility) {
   rampMat.side=T.DoubleSide
   ramps.mesh(scene,rampMat)
   strip('green',LEFT-230,LEFT-35,-898,898)
+  return water
 }

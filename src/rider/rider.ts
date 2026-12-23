@@ -54,7 +54,7 @@ export function rider(scene:T.Scene, assets:Assets) {
     const speed = clamp(Math.abs(b.speed)/13)
     root.position.set(b.x,b.y,b.z)
     root.rotation.set(0,yaw,0)
-    mount.rotation.set(-b.pitch-b.manual*.62,0,-b.lean+roll+idle*.056,'ZXY')
+    mount.rotation.set(-b.pitch-b.manual*.62,0,b.lean+roll+idle*.056,'ZXY')
     pivot.set(0,TIRE,b.manual*REAR)
     mount.position.copy(pivot).sub(tmp.copy(pivot).applyQuaternion(mount.quaternion))
     occlusion.rotation.set(-b.pitch,yaw,0,'YXZ')
@@ -72,11 +72,11 @@ export function rider(scene:T.Scene, assets:Assets) {
     waist.position.copy(pelvis)
     waist.rotation.set(tilt*.46,0,.033*bob*push)
     shirt.position.copy(pelvis)
-    shirt.rotation.set(tilt+.005*Math.sin(b.clock*3),-b.steer*.13,.033*bob*push+.11*b.lean,'YXZ')
+    shirt.rotation.set(tilt+.005*Math.sin(b.clock*3),-b.steer*.13,.033*bob*push-.11*b.lean,'YXZ')
     neck.set(0,.546,.003).applyQuaternion(shirt.quaternion).add(pelvis)
     head.copy(neck).add(delta.set(0,.096,.038).applyAxisAngle(tmp.set(1,0,0),tilt*.53))
     cap.position.copy(head)
-    cap.rotation.set(.094+speed*.04,-b.steer*.27+.046*Math.sin(b.clock*1.29),.39*b.lean,'YXZ')
+    cap.rotation.set(.094+speed*.04,-b.steer*.27+.046*Math.sin(b.clock*1.29),-.39*b.lean,'YXZ')
     skin.head(neck,head,cap.quaternion)
 
     for(let i=0;i<2;i++) {

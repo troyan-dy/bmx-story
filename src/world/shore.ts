@@ -7,6 +7,7 @@ import type { Textures } from '../gfx/assets.ts'
 import { grid, pbr, vec, Y } from '../gfx/shape.ts'
 import type { XYZ } from '../gfx/shape.ts'
 import type { Atmosphere } from '../gfx/sky.ts'
+import { night } from '../gfx/night.ts'
 import { Build, cylinderSector, paintBoxAt, Visibility } from './build.ts'
 import { bin, chair, contact, contactMaterial, solidMat, stoneGeometry, umbrella } from './props.ts'
 import { card } from './signs.ts'
@@ -74,6 +75,13 @@ export function shore(scene:T.Scene,maps:Textures,detail:Visibility,obstacles:Ob
   const beachShadow=contactMaterial()
   const cash=pbr(0xffffff,.7,0,{map:maps.lojas,emissiveMap:maps.lojas,emissive:0xffffff,
     emissiveIntensity:.29,vertexColors:true})
+  cash.onBeforeCompile=shader=>{
+    shader.uniforms.blueHour=night
+    shader.fragmentShader='uniform float blueHour;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance*=1.+4.8*blueHour;
+    `)
+  }
   const awning=pbr(0xffffff,.46,0,{map:maps.dust,side:T.DoubleSide,vertexColors:true})
   const rand=random(3571)
   const flag=bandeira(sky)
@@ -266,6 +274,14 @@ export function shore(scene:T.Scene,maps:Textures,detail:Visibility,obstacles:Ob
     const pos=vec(coast(z)+u,SEA-1.27,z)
     const h=(u>20?13:29)*rand(.23,1.09)
     rocks.stamp(pick(rand,shapes),new T.Matrix4().compose(pos,new T.Quaternion().setFromAxisAngle(Y,rand(0,TAU)),vec(rand(12,39),h,rand(6,23))),0x919a9f,[0,0,2,1])
+  }
+  rocky.fog=false
+  rocky.onBeforeCompile=shader=>{
+    shader.uniforms.blueHour=night
+    shader.fragmentShader='uniform float blueHour;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight+=mix(vec3(.113,.149,.174),vec3(.046,.044,.094),blueHour);
+      #include <opaque_fragment>
+    `)
   }
   rocks.mesh(scene,rocky)
 }
