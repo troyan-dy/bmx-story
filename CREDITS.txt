@@ -1,0 +1,75 @@
+ORLA  /  RIO DE JANEIRO
+BMX Story · troyan-dy
+
+An original, fictionalized ride inspired by Rio. Geography, building placement, the
+racing routes and the jersey are designed for play. No commercial game assets.
+
+Music
+-----
+
+"Bossa Antigua" by Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700069
+https://commons.wikimedia.org/wiki/File:Bossa_Antigua_(ISRC_USUAN1700069).mp3
+
+"BossaBossa" by Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600055
+https://commons.wikimedia.org/wiki/File:BossaBossa_(ISRC_USUAN1600055).mp3
+
+Both works are licensed by the author under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+The full recordings are transcoded at 128 kbps for the in-game radio.
+
+Field recordings
+----------------
+
+On a pebble beach, PD Sounds recording 343, public domain.
+https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg
+Crossfaded to a 38-second loop and transcoded to MP3.
+
+Bell-ring, Nicor, CC0. Transcoded to MP3.
+https://commons.wikimedia.org/wiki/File:Bell-ring.flac
+
+Rider
+-----
+
+Adapted from the CC0 MakeHuman hm08 base, macro targets and default rig.
+Data Collection AB, Joel Palmius, Jonas Hauquier and MakeHuman contributors.
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+https://www.makehumancommunity.org/about/license.html
+Visible face and limb texture regions derived from the CC0 young male freckles
+texture by MargaretToigo, Skins 02.
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Environment
+-----------
+
+CC0 surfaces and skies from Poly Haven, transcoded for the web. The upper sky
+hemispheres use a custom logarithmic encoding.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+https://polyhaven.com/a/asphalt_02               Rob Tuytel
+https://polyhaven.com/a/asphalt_04               Jenelle van Heerden, Sergej Majboroda
+https://polyhaven.com/a/coast_sand_03            Rob Tuytel
+https://polyhaven.com/a/palm_tree_bark           Dimitrios Savva, Rico Cilliers
+https://polyhaven.com/a/cobblestone_floor_05     Rob Tuytel
+https://polyhaven.com/a/concrete_pavement_02     Charlotte Baglioni
+https://polyhaven.com/a/concrete_wall_004        Dario Barresi, Charlotte Baglioni
+https://polyhaven.com/a/grass_ground             Charlotte Baglioni
+https://polyhaven.com/a/aerial_rocks_01          Rob Tuytel
+https://polyhaven.com/a/worn_plaster_wall        Dimitrios Savva
+https://polyhaven.com/a/table_mountain_2_puresky Greg Zaal, Jarod Guest
+https://polyhaven.com/a/evening_road_01_puresky  Jarod Guest, Sergej Majboroda
+https://polyhaven.com/a/industrial_sunset_02_puresky  Jarod Guest, Sergej Majboroda
+https://polyhaven.com/a/kloppenheim_06_puresky   Greg Zaal, Jarod Guest
+
+The horizon artwork, palm frond and canopy textures, apartment facades,
+shopfronts and macaw mural were generated for ORLA with OpenAI image generation.
+
+Runtime and typefaces
+---------------------
+
+Three.js  ·  MIT  ·  licenses/three.txt
+Manrope  ·  SIL OFL 1.1  ·  licenses/manrope.txt
+Roboto Condensed  ·  SIL OFL 1.1  ·  licenses/roboto-condensed.txt

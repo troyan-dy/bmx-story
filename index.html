@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102827">
+  <meta name="description" content="Велопрогулка по Рио-де-Жанейро. Побережье Копакабаны, улицы Санта-Терезы, заезды на время и трюки в браузере.">
+  <meta property="og:title" content="ORLA — BMX Story">
+  <meta property="og:description" content="Прокатись по Рио от Санта-Терезы до Копакабаны. Открытая 3D-игра для браузера.">
+  <meta property="og:image" content="https://troyan-dy.github.io/bmx-story/cover.jpg">
+  <title>ORLA — BMX Story · Рио-де-Жанейро</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="preload" href="./orla.svg" as="image">
+  <script type="module" crossorigin src="./assets/index-Bd6PRr3C.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/engine-BLh6cF9F.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DHqwu994.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" role="img" aria-label="Трёхмерная велопрогулка по Рио-де-Жанейро"></canvas>
+    <div id="overlay" hidden></div>
+    <section id="loading" aria-live="polite">
+      <div class="load-mark">
+        <img src="./orla.svg" alt="ORLA">
+        <span>BMX STORY</span>
+      </div>
+      <div class="load-foot">
+        <div><span id="loading-text">Загружаем Рио</span><strong id="percent">0%</strong></div>
+        <progress value="0" max="1" id="progress" aria-label="Загрузка игры"></progress>
+        <button id="restart" hidden onclick="location.reload()">Перезагрузить</button>
+      </div>
+      <noscript>Включите JavaScript для запуска игры.</noscript>
+    </section>
+  </main>
+</body>
+</html>
